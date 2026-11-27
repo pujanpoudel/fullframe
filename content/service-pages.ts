@@ -3,7 +3,7 @@ import { services } from "./site";
 export const servicePageCopy = {
   title: "Digital marketing services",
   directoryHeading: "One team for your digital presence.",
-  description: "Explore Fullframe Studio’s creative, marketing and web services in Kathmandu. Choose a focused project or build a scope across several channels.",
+  description: "Films people finish. Brands people remember. Websites that make the next step clear.",
   scope: "What we can deliver",
   fitTitle: "Is this the right fit?",
   fit: "Who it’s for",

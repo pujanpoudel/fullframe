@@ -8,7 +8,7 @@ import { siteUrl } from "@/lib/seo";
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const cases = (await readContent()).projects.filter(p => p.published);
   const paths = [
-    "/", "/services", "/work", "/packages", "/about", "/contact", "/privacy", "/blog",
+    "/", "/services", "/work", "/packages", "/about", "/team", "/contact", "/privacy", "/blog",
     ...services.map(({ slug }) => `/services/${slug}`),
     ...cases.map(({ slug }) => `/work/${slug}`),
     ...Object.keys(topics).map((topic) => `/blog/topic/${topic}`),

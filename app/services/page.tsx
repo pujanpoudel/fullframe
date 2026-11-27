@@ -4,11 +4,11 @@ import { servicePageCopy as copy, servicePages } from "@/content/service-pages";
 import { pageMetadata } from "@/lib/seo";
 
 const path = "/services";
-export const metadata = pageMetadata({ title: "Programs", description: copy.description, path });
+export const metadata = pageMetadata({ title: "Services", description: copy.description, path });
 
 export default function ServicesPage() {
   return <main id="main" className="studio-section studio-program-directory">
-    <div className="studio-section-head"><h1>Programs</h1><p>{copy.description}</p></div>
+    <div className="studio-section-head"><h1>Services</h1><p>{copy.description}</p></div>
     <StudioProgramList programs={servicePages.map(({ slug, name, outcome }) => ({ slug, name, description: outcome }))} />
     <div className="section-action"><Link className="studio-pill" href="/packages">Compare packages</Link></div>
   </main>;

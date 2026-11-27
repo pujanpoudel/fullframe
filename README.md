@@ -10,8 +10,9 @@ Use Node.js 22 or newer. Run `pnpm install --frozen-lockfile`, then `pnpm dev`. 
 
 - /services and /services/[slug] for the directory and individual service scopes.
 - /work and /work/[slug] for the concept portfolio and case studies.
-- /packages for retainer and project scopes in NPR or USD.
+- /packages for retainer and project scopes in NPR or USD, with a WhatsApp enquiry for each tier.
 - /about and /contact for the studio, engagement process and project enquiries.
+- /team for the studio disciplines.
 - /blog, /blog/topic/[topic] and /blog/[slug] for articles, topic archives and search. /feed.xml is the RSS feed.
 - /privacy for a description of enquiry data and optional analytics.
 
@@ -55,7 +56,7 @@ Copy `.env.example` to `.env.local` for local setup. Add the same values to your
 - Set `NEXT_PUBLIC_SITE_URL` to the public HTTPS origin for canonical URLs and indexing. Vercel Preview is set to noindex.
 - Configure the three Resend variables in `.env.example`. The sender must use a verified domain. Each email includes a visitor reply-to address. Without delivery settings, the site shows an unavailable state for the form.
 - Configure the Upstash Redis URL and token for Vercel production. The API requires them in production so the five-requests-per-ten-minutes quota works across function instances. Local development can use an in-memory limiter. Separate Vercel environments have separate limits.
-- Add your public email and WhatsApp number to enable the alternate contact paths. Add social profile URLs in `content/site.ts`.
+- Set the public email in `CONTACT_PUBLIC_EMAIL` and the WhatsApp number in **Admin → Contact settings**. Save a draft to review or publish to update the tier links and contact page. An empty field uses `NEXT_PUBLIC_WHATSAPP_NUMBER` or the reserved demo number. Add social profile URLs in `content/site.ts`.
 - GA4 and Meta Pixel require their respective IDs and the visitor's opt-in. Visitors can reopen Analytics preferences from the footer. `lib/analytics.ts` handles CTA, package and successful enquiry events without sending contact fields to either vendor. Review the privacy notice and provider settings for your deployment before enabling tracking.
 - The prices, work and quotes are illustrative. Replace them with approved pricing, portfolio material and testimonials before going live.
 - Run a mobile Lighthouse audit on the deployed URL and test a real lead through Resend and Redis. Verify the analytics events if you enable either tracker.
@@ -77,9 +78,11 @@ The homepage and `/work` share `components/project-gallery.tsx`. Photo cards com
 
 Open `/admin`. The local admin password is the `ADMIN_PASSWORD` value in `.env.local` (ignored by Git). Use a unique password of at least 16 characters. Sessions last eight hours, use HTTP-only same-site cookies, and use secure cookies over HTTPS. All admin writes require an authenticated session and a matching request origin. Login attempts are limited within the server process.
 
-The dashboard edits homepage copy, the hero reel/poster, and projects (cover, gallery, film, services, story, results, visibility, and order). **Save draft** preserves your working copy without changing public pages. **Publish changes** updates the public homepage, project index, detail routes, and sitemap. Media uploads accept JPG, PNG, WebP, and MP4 up to 50 MB. Uploaded media paths remain publicly accessible; use this library only for portfolio assets intended for publication.
+The dashboard edits homepage copy, the hero reel/poster, and projects (cover, gallery, film, services, story, results, visibility, and order). **Save draft** preserves your working copy without changing public pages. **Publish changes** updates the public homepage, project index, detail routes, and sitemap. Media uploads accept JPG, PNG, and WebP up to 50 MB and MP4 up to 500 MB. Uploaded media paths remain publicly accessible; use this library only for portfolio assets intended for publication.
 
-Content is saved atomically as `draft.json` and `published.json` in `.studio-data`; uploads are stored in its `media` directory. Set `CMS_DATA_DIR` to a persistent mounted directory in production and back it up. Run this version on a single Node server with persistent disk. Vercel's ephemeral/serverless filesystem is not a supported storage backend for this admin; use a database/object-storage adapter before deploying there. The admin supports one studio administrator, not separate accounts or roles.
+Set `CMS_STORAGE=r2` and configure `R2_ACCOUNT_ID`, `R2_ACCESS_KEY_ID`, `R2_SECRET_ACCESS_KEY`, and `R2_BUCKET_NAME` in the server environment. Fullframe uses the same S3-compatible setup as Luma and stores uploaded media at `fullframe-studio/media/` and published content at `fullframe-studio/content/published.json`. The optional `CMS_R2_PREFIX` lets you isolate staging. The media library reads R2 and any existing uploads on disk. Public media continues to use `/media/` URLs, including byte-range reads for video. The app does not use the bucket's public URL for downloads.
+
+Drafts are stored in `CMS_DATA_DIR` (default `.studio-data`) and stay out of the shared bucket. Use persistent disk if drafts must survive restarts. With no R2 credentials, both content and media are stored on disk. Use `CMS_STORAGE=local` for isolated filesystem testing. MP4 uploads stream through the Node server into R2. The app's limits still depend on the host's request limit. On Vercel, the Function request limit is 4.5 MB.
 
 The design follows the editorial structure of the COLLINS reference using Fullframe copy, local artwork, and a system serif rather than COLLINS's proprietary brand assets or typefaces.
 
@@ -91,4 +94,4 @@ The authorized reference preview runs on a separate local origin. It serves the 
 2. Run `pnpm reference` and open `http://127.0.0.1:3100`. Set `REFERENCE_PORT` to use a different port.
 3. Run `pnpm dev` for the editable Fullframe site and `/admin`. The preview's `/admin` link redirects there.
 
-The preview preserves the reference content and still loads public Sanity and Mux media from their CDNs. The preview processes read requests only. Form submissions and third-party analytics are disabled. CMS edits apply to the editable Fullframe site. The capture manifest records unresolved URLs so a missing source page or asset can be identified.
+The preview uses the Fullframe wordmark and slab-F icons, and loads the homepage copy, reel and case studies from the editable site's published CMS content. Fullframe project links open the editable site. Other captured editorial pages still use reference content, including public Sanity and Mux media. Set `FULLFRAME_REFERENCE_ORIGINAL=1` to run the captured baseline without branding changes. The preview processes read requests only. Form submissions and third-party analytics are disabled. The capture manifest lists unresolved source URLs.

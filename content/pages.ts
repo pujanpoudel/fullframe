@@ -6,8 +6,8 @@ export const pages = {
   },
   about: {
     label: "About Fullframe",
-    title: "Creative and growth, in the same room.",
-    description: "Fullframe Studio is a Kathmandu-based digital marketing agency that brings strategy, production, web and distribution together.",
+    title: "One studio. From brief to final cut.",
+    description: "Meet the Kathmandu studio behind the films, campaigns and websites.",
     intro: "A website, a campaign and a social feed should feel like they came from the same brand. We work from a shared brief so your message stays coherent from first impression to enquiry.",
     audienceTitle: "Who we work with",
     audience: [
@@ -35,8 +35,8 @@ export const pages = {
   },
   contact: {
     label: "Contact",
-    title: "Start with a free audit.",
-    description: "Tell Fullframe Studio about your business, goals and budget to discuss a digital marketing project or monthly engagement.",
+    title: "Tell us what you want to make.",
+    description: "Have a launch in mind, a film to make or a website that needs a rethink? Tell us what you want to change.",
     nextTitle: "What we’ll discuss",
     steps: [
       ["Your goals", "What you want to change and how you’ll know the work is helping."],

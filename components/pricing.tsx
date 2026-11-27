@@ -4,13 +4,16 @@ import { useEffect, useState } from "react";
 import { packages, type Billing, type Currency } from "@/content/packages";
 import { site } from "@/content/site";
 import { track } from "@/lib/analytics";
-import { Arrow, Cta } from "./ui";
+import { demoWhatsAppNumber } from "@/lib/whatsapp";
+import { Arrow } from "./ui";
 
 const pricing = site.pricing;
 
-export function Pricing() {
+export function Pricing({ whatsapp }: { whatsapp: string }) {
   const [currency, setCurrency] = useState<Currency>("NPR");
   const [billing, setBilling] = useState<Billing>("monthly");
+  const [requirements, setRequirements] = useState("");
+  const engagement = billing === "monthly" ? pricing.monthly : pricing.project;
 
   useEffect(() => {
     try {
@@ -34,30 +37,40 @@ export function Pricing() {
         {(["NPR", "USD"] as const).map((item) => <button type="button" key={item} onClick={() => changeCurrency(item)} aria-pressed={currency === item}>{item}</button>)}
       </div>
     </div>
+    <div className="studio-packages-brief">
+      <label htmlFor="package-requirements">What do you need? <span>(optional)</span></label>
+      <textarea id="package-requirements" rows={3} maxLength={1200} value={requirements}
+        placeholder="Tell us what you’re making and when you need it."
+        onChange={event => setRequirements(event.target.value)} />
+      {whatsapp === demoWhatsAppNumber && <p>WhatsApp links use a demo number.</p>}
+    </div>
     <div className="pricing-grid">
       {packages.map((tier) => {
         const scope = tier[billing];
-        return <article className={`pricing-card ${tier.featured ? "featured" : ""}`} key={tier.id} id={`package-${tier.id}`}>
-          <div className="pricing-title"><h3>{tier.name}</h3>{tier.featured && <span className="popular mono">{pricing.popular}</span>}</div>
-          <p className="price mono">{scope.prices
-            ? <>{pricing.from} <strong>{currency} {scope.prices[currency].toLocaleString("en-US")}</strong> {billing === "monthly" ? pricing.perMonth : pricing.perProject}</>
+        const price = scope.prices && `${currency} ${scope.prices[currency].toLocaleString("en-US")}`;
+        const message = [
+          "Hi Fullframe Studio! I’d like to discuss a project.",
+          `Tier: ${tier.name}`,
+          `Engagement: ${engagement}`,
+          price && `Indicative price: ${pricing.from} ${price}`,
+          `Scope: ${scope.includes.join(", ")}`,
+          requirements.trim() && `Requirements: ${requirements.trim()}`,
+        ].filter(Boolean).join("\n");
+        return <article className="pricing-card" key={tier.id} id={`package-${tier.id}`}>
+          <h2>{tier.name}</h2>
+          <p className="price">{price
+            ? <>{pricing.from} <strong>{price}</strong> {billing === "monthly" ? "/ month" : "/ project"}</>
             : <strong>{pricing.custom}</strong>}</p>
           <p className="muted audience">{scope.audience}</p>
-          <ul>{scope.includes.map((item) => <li key={item}><span aria-hidden="true">✓</span>{item}</li>)}</ul>
-          <a className={`cta ${tier.featured ? "cta-button" : "cta-outline"}`}
-            href={`?package=${tier.id}&billing=${billing}&currency=${currency}#contact`}
-            onClick={(event) => {
-              track("package_selected", { package: tier.id, billing, currency });
-              if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
-              event.preventDefault();
-              history.replaceState(null, "", event.currentTarget.href);
-              window.dispatchEvent(new Event("fullframe:package"));
-              document.getElementById("contact")?.scrollIntoView();
-              document.getElementById("contact-title")?.focus({ preventScroll: true });
-            }}>{pricing.select}<Arrow /></a>
+          <ul>{scope.includes.map((item) => <li key={item}>{item}</li>)}</ul>
+          <a className="studio-pill" href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(message)}`}
+            target="_blank" rel="noopener noreferrer"
+            aria-label={`Contact on WhatsApp about ${tier.name} (opens in a new tab)`}
+            onClick={() => track("package_selected", { package: tier.id, billing, currency })}>
+            Contact on WhatsApp <Arrow />
+          </a>
         </article>;
       })}
     </div>
-    <div className="section-action"><strong>{pricing.customTitle}</strong><Cta href="#contact" source="custom_package">{pricing.customCta}</Cta></div>
   </>;
 }

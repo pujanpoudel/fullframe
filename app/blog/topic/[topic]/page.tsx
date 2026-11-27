@@ -1,7 +1,6 @@
 import { notFound } from "next/navigation";
 import { ArticleArchive } from "@/components/blog-sections";
-import { Breadcrumbs, PageIntro } from "@/components/page-parts";
-import { blogCopy, topics, type Topic } from "@/content/blog";
+import { topics, type Topic } from "@/content/blog";
 import { pageMetadata } from "@/lib/seo";
 
 type Props = { params: Promise<{ topic: string }> };
@@ -21,10 +20,11 @@ export async function generateMetadata({ params }: Props) {
 export default async function TopicPage({ params }: Props) {
   const topic = getTopic((await params).topic);
   const name = topics[topic];
-  const path = `/blog/topic/${topic}`;
-  return <main id="main" className="container inner-page">
-    <Breadcrumbs items={[{ name: "Blog", path: "/blog" }, { name, path }]} />
-    <PageIntro label={blogCopy.label} title={name} description={blogCopy.description} />
+  return <main id="main" className="studio-stories-page studio-stories-topic">
+    <header className="studio-stories-page-intro">
+      <a href="/blog">← Stories</a>
+      <h1>{name}</h1>
+    </header>
     <ArticleArchive topic={topic} />
   </main>;
 }

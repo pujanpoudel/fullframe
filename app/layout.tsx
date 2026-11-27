@@ -7,6 +7,7 @@ import { site } from "@/content/site";
 import { indexable, organization, serializeSchema, siteUrl } from "@/lib/seo";
 import "./globals.css";
 import "./studio.css";
+import "./studio-footer.css";
 
 const graphik = localFont({ src: "./fonts/graphik-400.woff2", weight: "400", variable: "--studio-sans", display: "swap" });
 const portrait = localFont({ src: "./fonts/portrait-text-400.woff2", weight: "400", variable: "--studio-serif", display: "swap" });
@@ -24,11 +25,11 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const { contactTitle } = await readContent();
+  const content = await readContent();
   return <html lang="en" className={`${syne.variable} ${inter.variable} ${mono.variable} ${graphik.variable} ${portrait.variable}`}>
     <body>
       <a className="skip-link" href="#main">{site.skip}</a>
-      <StudioShell contactTitle={contactTitle}>{children}</StudioShell>
+      <StudioShell contactTitle={content.contactTitle}>{children}</StudioShell>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeSchema(organization) }} />
       <Analytics />
     </body>

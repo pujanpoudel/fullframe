@@ -1,29 +1,143 @@
 [
   {
-    "slug": "ridgeline-outdoors", "client": "Ridgeline Outdoors",
+    "slug": "ember-roast",
+    "client": "Ember Roast",
+    "headline": "A coffee launch built around the first pour.",
+    "image": "/work/ember-roast.webp",
+    "alt": "Terracotta coffee bag and espresso cup on a sunlit ochre plinth",
+    "services": [
+      "Branding & Creative",
+      "Video Production"
+    ],
+    "challenge": "A fictional Kathmandu roaster needs a visual identity for a small-batch launch.",
+    "solution": "The concept uses warm plaster, ceramic and direct sunlight to connect the packaging to the ritual of the first morning coffee. The same art direction carries from the campaign stills into motion.",
+    "results": [
+      {
+        "value": "01",
+        "label": "Launch visual system"
+      },
+      {
+        "value": "03",
+        "label": "Planned social formats"
+      }
+    ],
+    "video": {
+      "src": "/work/ember-roast-motion.mp4"
+    }
+  },
+  {
+    "slug": "switchback-cycling",
+    "client": "Switchback Cycling",
+    "headline": "An outdoor campaign for the long way home.",
+    "image": "/work/switchback-cycling.webp",
+    "alt": "A cyclist in an orange jacket on a misty road in the Himalayan foothills",
+    "services": [
+      "Video Production",
+      "Content Strategy"
+    ],
+    "challenge": "A fictional cycling brand needs a campaign that makes an unfamiliar route feel inviting.",
+    "solution": "A solitary rider and a winding road set the pace. Mist softens the background, leaving the jacket and road to define the composition.",
+    "results": [
+      {
+        "value": "01",
+        "label": "Campaign concept"
+      },
+      {
+        "value": "02",
+        "label": "Planned portrait and landscape edits"
+      }
+    ]
+  },
+  {
+    "slug": "blue-hour-installation",
+    "client": "Blue Hour Installation",
+    "headline": "A gallery identity built around changing light.",
+    "image": "/work/blue-hour-installation.webp",
+    "alt": "Ultramarine translucent folded panels in a concrete gallery",
+    "services": [
+      "Branding & Creative",
+      "Website Design & Development"
+    ],
+    "challenge": "A fictional gallery needs a campaign image that captures how a temporary installation changes across the day.",
+    "solution": "Translucent blue planes and an angled beam create a visual system for the exhibition page, invitations and gallery signage.",
+    "results": [
+      {
+        "value": "01",
+        "label": "Exhibition identity concept"
+      },
+      {
+        "value": "03",
+        "label": "Planned audience touchpoints"
+      }
+    ]
+  },
+  {
+    "slug": "ridgeline-outdoors",
+    "client": "Ridgeline Outdoors",
     "headline": "An outdoor launch built around the trail.",
-    "image": "/work/ridgeline.webp", "alt": "Hiker in a rust jacket walking into the wooded foothills",
-    "services": ["Video Production", "Social Media Management"],
+    "image": "/work/ridgeline.webp",
+    "alt": "Hiker in a rust jacket walking into the wooded foothills",
+    "services": [
+      "Video Production",
+      "Social Media Management"
+    ],
     "challenge": "A fictional outdoor label needed launch creative that felt rooted in real trail use and could work in both wide and vertical formats.",
     "solution": "The concept follows one hiker from the city edge into the foothills. A hero film provides the story, with shorter edits planned for social launch and product discovery.",
-    "results": [{"value": "3×", "label": "Target video completion lift"}, {"value": "12", "label": "Planned social cutdowns"}]
+    "results": [
+      {
+        "value": "3×",
+        "label": "Target video completion lift"
+      },
+      {
+        "value": "12",
+        "label": "Planned social cutdowns"
+      }
+    ]
   },
   {
-    "slug": "citrus-club", "client": "Citrus Club",
+    "slug": "citrus-club",
+    "client": "Citrus Club",
     "headline": "A sharper campaign for a new drink.",
-    "image": "/work/citrus.webp", "alt": "A red drink can and citrus on a warm orange studio set",
-    "services": ["Meta Ads", "Branding & Creative"],
+    "image": "/work/citrus.webp",
+    "alt": "A red drink can and citrus on a warm orange studio set",
+    "services": [
+      "Meta Ads",
+      "Branding & Creative"
+    ],
     "challenge": "A fictional beverage brand needed a creative system that could stand out on a small screen and support affordable early testing.",
     "solution": "Bold product photography anchors the launch. Multiple hooks and crops test product discovery, flavour appeal and the first-purchase offer.",
-    "results": [{"value": "2.4×", "label": "Target return on ad spend"}, {"value": "9", "label": "Planned creative variations"}]
+    "results": [
+      {
+        "value": "2.4×",
+        "label": "Target return on ad spend"
+      },
+      {
+        "value": "9",
+        "label": "Planned creative variations"
+      }
+    ]
   },
   {
-    "slug": "form-and-field", "client": "Form & Field",
+    "slug": "form-and-field",
+    "client": "Form & Field",
     "headline": "A quieter website with a clearer next step.",
-    "image": "/work/form.webp", "alt": "Minimal concrete staircase and strong architectural light",
-    "services": ["Website Design & Development", "SEO"],
+    "image": "/work/form.webp",
+    "alt": "Minimal concrete staircase and strong architectural light",
+    "services": [
+      "Website Design & Development",
+      "SEO"
+    ],
     "challenge": "A fictional architecture practice needed a portfolio that could show larger projects and help prospective clients judge whether to get in touch.",
     "solution": "An image-led project index, concise service pages and a prominent enquiry path connect the work to the studio’s business goals.",
-    "results": [{"value": "+40%", "label": "Target lift in qualified enquiries"}, {"value": "6", "label": "Planned service and project templates"}]
+    "results": [
+      {
+        "value": "+40%",
+        "label": "Target lift in qualified enquiries"
+      },
+      {
+        "value": "6",
+        "label": "Planned service and project templates"
+      }
+    ]
   }
 ]

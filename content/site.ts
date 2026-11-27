@@ -68,10 +68,10 @@ export const site = {
     cta: "See how we work",
   },
   faq: { label: "06 / FAQ", title: "Good questions.", cta: "Ask us directly" },
-  links: { home: "Home", privacy: "Privacy", contact: "Contact", work: "View all work", blog: "Read the blog" },
+  links: { home: "Home", privacy: "Privacy", contact: "Contact", work: "View all work", blog: "Read the stories" },
   contact: {
-    label: "07 / Start a conversation", title: "Let’s put your brand in frame.",
-    copy: "Tell us where your brand is today and what you want to change. We’ll follow up to arrange your free audit.",
+    label: "Project enquiry", title: "Give us the short version.",
+    copy: "Share the idea, the timeline and what a good result would look like. We’ll get back to you about the best next step.",
     website: "Website or social profile", privacy: "How we handle enquiry information",
     name: "Name", email: "Work email", phone: "Phone / WhatsApp", company: "Company",
     interests: "Services of interest", budget: "Approximate budget", budgetPlaceholder: "Choose a range",

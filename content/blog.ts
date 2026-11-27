@@ -9,16 +9,14 @@ export const topics = {
 } as const;
 
 export const blogCopy = {
-  label: "Fullframe journal",
-  title: "Practical marketing notes.",
-  description: "Playbooks and checklists for teams working on local SEO, paid media, content, video and conversion.",
-  featured: "Start here",
-  archive: "All articles",
+  label: "Fullframe stories",
+  title: "Stories from the studio.",
+  description: "Behind the scenes of the work, plus ideas you can put to work yourself.",
+  archive: "All stories",
   topic: "Browse by topic",
   search: "Search articles",
   searchPlaceholder: "Try SEO, video or landing pages",
   empty: "No articles matched. Try a different search.",
-  read: "Read article",
   contents: "In this article",
   sources: "References",
   related: "Keep reading",
@@ -46,6 +44,27 @@ type Post = {
 };
 
 export const posts: Post[] = [
+  {
+    slug: "making-the-fullframe-reel",
+    topic: "creative",
+    title: "Three worlds in twelve seconds: making the Fullframe reel",
+    description: "What a coffee bag, a mountain road and a blue gallery taught us about cutting a short film.",
+    published: "2026-11-21T15:00:00+05:45",
+    author: site.name,
+    service: "video-production",
+    cover: { src: "/work/studio-concepts-poster.webp", alt: "Three concept frames showing coffee, a cyclist and a blue gallery" },
+    sections: [
+      { title: "Give every frame one job", paragraphs: [
+        "We wanted three unmistakable scenes in twelve seconds. In the coffee frame, the cup gives the eye somewhere to land. The road carries the eye toward the rider in the cycling frame. In the gallery, the angled light makes the blue panels feel like a place you can step into.",
+      ] },
+      { title: "Try the cut with the sound off", paragraphs: [
+        "The reel plays silently on the homepage, so each cut has to work on its own. We start warm and close, cut to a distant rider, then end on a saturated blue interior. The change in distance and colour gives the three frames a rhythm without relying on a music cue.",
+      ] },
+      { title: "Use the concept to make production decisions", paragraphs: [
+        "This is a motion study made from concept imagery. For a live shoot, we’d use it to agree on framing, pace and the shots that must survive a vertical crop. That makes the storyboard a useful production tool before anyone books a location or builds a set.",
+      ] },
+    ],
+  },
   {
     slug: "digital-marketing-audit-checklist", topic: "strategy",
     title: "A digital marketing audit you can do in 60 minutes",
@@ -76,6 +95,7 @@ export const posts: Post[] = [
     title: "Local SEO for Kathmandu businesses",
     description: "A checklist for keeping your local business information accurate and making your priority services easier to find.",
     published: "2026-11-20T17:00:00+05:45", author: site.name, service: "seo",
+    cover: { src: "/work/switchback-cycling.webp", alt: "A winding road in the Himalayan foothills" },
     sections: [
       { title: "Start with the information customers actually use", paragraphs: [
         "If your business is eligible for a Google Business Profile, check that the name, category, phone number, opening hours and website match how you operate. Confirm holiday hours and add clear photos of the entrance, signage or work you do.",
@@ -142,6 +162,7 @@ export const posts: Post[] = [
     title: "A landing-page checklist for better enquiries",
     description: "Review the promise, proof, action and tracking before sending more visitors to a campaign page.",
     published: "2026-11-20T17:00:00+05:45", author: site.name, service: "web-design-development",
+    cover: { src: "/work/ember-roast.webp", alt: "Ember Roast coffee packaging from a Fullframe concept shoot" },
     sections: [
       { title: "Match the page to the promise", paragraphs: [
         "Compare your campaign message with the first screen on the landing page. A visitor should quickly recognize the offer, see who it’s for and understand what they can do next.",
@@ -166,6 +187,7 @@ export const posts: Post[] = [
     title: "What belongs on a small-business marketing dashboard?",
     description: "Build a simple reporting view around the enquiries, sales and decisions your team can verify.",
     published: "2026-11-20T17:00:00+05:45", author: site.name, service: "analytics-conversion-optimization",
+    cover: { src: "/work/blue-hour-installation.webp", alt: "Blue panels and angled light in a Fullframe installation concept" },
     sections: [
       { title: "Pick the few outcomes that matter to the business", paragraphs: [
         "A service business can start with total enquiries, qualified enquiries, booked calls and confirmed sales. An ecommerce store might start with orders, net revenue and acquisition cost using a consistent cost definition.",

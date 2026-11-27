@@ -1,3 +1,5 @@
+import { normalizeWhatsAppNumber } from "@/lib/whatsapp";
+
 export type Project = {
   slug: string; client: string; headline: string; image: string; alt: string;
   services: string[]; challenge: string; solution: string;
@@ -8,7 +10,8 @@ export type Project = {
 };
 export type StudioContent = {
   headline: string; introduction: string; location: string; reel: string; reelPoster: string;
-  projectsTitle: string; programsTitle: string; contactTitle: string;
+  projectsTitle: string; programsTitle: string; storiesTitle?: string; contactTitle: string;
+  whatsappNumber?: string;
   projects: Project[];
 };
 export function validateContent(value: unknown): value is StudioContent {
@@ -17,6 +20,9 @@ export function validateContent(value: unknown): value is StudioContent {
   const text = (v: unknown, max = 2000) => typeof v === "string" && v.length <= max;
   const media = (v: unknown) => typeof v === "string" && (v === "" || /^\/(?:work|media)\/[a-zA-Z0-9._-]+$/.test(v));
   if (![c.headline,c.introduction,c.location,c.projectsTitle,c.programsTitle,c.contactTitle].every(v => text(v)) || !media(c.reel) || !media(c.reelPoster) || !Array.isArray(c.projects) || c.projects.length > 100) return false;
+  if (c.storiesTitle !== undefined && !text(c.storiesTitle)) return false;
+  if (c.whatsappNumber !== undefined && (typeof c.whatsappNumber !== "string" ||
+    (c.whatsappNumber !== "" && c.whatsappNumber !== normalizeWhatsAppNumber(c.whatsappNumber)))) return false;
   const slugs = new Set<string>();
   return c.projects.every(p => {
     if (!p || !text(p.slug,100) || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(p.slug) || slugs.has(p.slug)) return false;

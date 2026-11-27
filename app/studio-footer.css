@@ -1,0 +1,82 @@
+:root {
+  --studio-footer-dark: #140700;
+}
+
+html:has(.studio-footer[data-in-view]) {
+  background-color: var(--studio-footer-dark);
+}
+
+html:has(.studio-footer[data-in-view]) > body {
+  background-color: transparent;
+}
+
+body:has(.studio-footer[data-in-view]) > .studio-route {
+  background-color: var(--bg);
+}
+
+.studio-footer {
+  display: block;
+  padding: 0;
+  background: var(--studio-footer-dark);
+  color: #fff;
+  text-align: center;
+}
+
+.studio-footer-panel {
+  display: grid;
+  grid-template-rows: 1fr auto;
+  min-height: 100svh;
+  padding: clamp(3.5rem, 20vh, 12rem) 1.5rem clamp(2.5rem, 12vh, 8rem);
+  box-sizing: border-box;
+}
+
+.studio-footer-center {
+  display: grid;
+  align-content: start;
+  justify-items: center;
+  gap: clamp(1.75rem, 5vh, 3.5rem);
+}
+
+.studio-footer-center nav {
+  display: grid;
+  gap: .22em;
+  font: 400 clamp(3rem, 4.25vw, 5.75rem)/1.02 var(--studio-serif, var(--font-family-primary)), Georgia, serif;
+  letter-spacing: -.035em;
+}
+
+.studio-footer a { color: inherit; text-decoration: none; transition: opacity .2s ease; }
+.studio-footer a:is(:hover, :focus-visible) { opacity: .72; }
+.studio-footer-center nav:has(a:is(:hover, :focus-visible)) a:not(:hover, :focus-visible) { opacity: .5; }
+.studio-footer-center nav a:is(:hover, :focus-visible) { opacity: 1; }
+.studio-footer-actions,
+.studio-footer-base,
+.studio-footer-base > div {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: .75rem clamp(1rem, 2.5vw, 2.5rem);
+}
+.studio-footer-actions { justify-content: center; }
+.studio-footer-actions a { display: inline-flex; align-items: center; min-height: 44px; }
+.studio-footer-actions a.studio-footer-primary {
+  padding-inline: 1.5rem;
+  border-radius: 99px;
+  background: #fff;
+  color: var(--studio-footer-dark);
+}
+.studio-footer-base {
+  justify-content: space-between;
+  justify-self: center;
+  width: min(100%, 62rem);
+  margin: clamp(3rem, 9vh, 7rem) 0 0;
+  color: #d0cdc8;
+  font-size: .875rem;
+}
+.studio-footer-base p { margin: 0; }
+.studio-footer-logo img { display: block; width: 7.5rem; height: auto; }
+
+@media (max-width: 650px) {
+  .studio-footer-base, .studio-footer-base > div { justify-content: center; }
+  .studio-footer-base { flex-direction: column; }
+  .studio-footer-base > div:first-child { flex-direction: column; }
+}

@@ -4,23 +4,10 @@ import Link from "next/link";
 import { StudioCaseShelf } from "./studio-case-shelf";
 import { StudioProgramList } from "./studio-program-list";
 import { useEffect, useRef, useState } from "react";
-import { motion, useInView, useReducedMotion, useScroll, useTransform } from "framer-motion";
+import { useInView, useReducedMotion } from "framer-motion";
 import { services } from "@/content/site";
+import { featuredServices, featuredStories as stories, homepageCopy } from "@/content/studio-home";
 import type { Project, StudioContent } from "@/lib/cms/model";
-
-const programCount = services.length;
-const programs = [
-  ["Brand & Creative", "Give your brand a world of its own.", "branding-creative"],
-  ["Video & Photography", "Make every frame mean something.", "video-production"],
-  ["Digital Experiences", "Turn first impressions into lasting connections.", "web-design-development"],
-  ["Growth & Campaigns", "Reach the right people. Make the right impact.", "meta-ads"],
-];
-
-const stories = [
-  { title: "Start with a clearer picture", slug: "digital-marketing-audit-checklist", image: "/work/form.webp" },
-  { title: "Creative that earns a second look", slug: "meta-ads-creative-testing", image: "/work/citrus.webp" },
-  { title: "Find your local audience", slug: "local-seo-kathmandu-businesses", image: "/work/ridgeline.webp" },
-];
 
 function SectionHead({title, description, href, action = "Explore"}: {
   title: string; description: string; href?: string; action?: string;
@@ -70,22 +57,34 @@ function StudioReel({ src, poster }: { src: string; poster: string }) {
   const [open, setOpen] = useState(false);
   const reduced = useReducedMotion();
   const inView = useInView(section, { amount: 0.25 });
-  const { scrollYProgress } = useScroll({ target: section, offset: ["start end", "center center"] });
-  const clip = useTransform(scrollYProgress, [0, 1], ["inset(0% 10% 15% round 16px)", "inset(0% 0% 0% round 16px)"]);
   useEffect(() => {
-    if (!inView || open || reduced) preview.current?.pause();
-    else preview.current?.play().catch(() => {});
-  }, [inView, open, reduced]);
+    const video = preview.current;
+    if (!video) return;
+    function syncPlayback() {
+      if (src && inView && !open && reduced === false && document.visibilityState === "visible") {
+        void video!.play().catch(() => {});
+      } else video!.pause();
+    }
+    syncPlayback();
+    document.addEventListener("visibilitychange", syncPlayback);
+    return () => document.removeEventListener("visibilitychange", syncPlayback);
+  }, [src, inView, open, reduced]);
+  useEffect(() => {
+    if (!open) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => { document.body.style.overflow = previous; };
+  }, [open]);
   function close() {
     player.current?.pause();
     setOpen(false);
   }
   return <section className="studio-reel" ref={section} aria-label="Studio reel">
-    <motion.button className="studio-reel-preview" style={{ clipPath: reduced ? undefined : clip }}
+    <button className="studio-reel-preview"
       aria-label="Play studio reel" disabled={!src}
       onClick={() => { dialog.current?.showModal(); setOpen(true); player.current?.play().catch(() => {}); }}>
-      <video ref={preview} src={src || undefined} poster={poster} playsInline muted loop autoPlay={reduced === false} preload="metadata" aria-hidden="true" />
-    </motion.button>
+      <video ref={preview} src={src || undefined} poster={poster} playsInline muted loop preload="none" aria-hidden="true" />
+    </button>
     <dialog ref={dialog} className="studio-reel-dialog" aria-label="Studio reel" onClose={close}
       onClick={event => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
       <button className="studio-circle" onClick={() => dialog.current?.close()} aria-label="Close reel">×</button>
@@ -94,34 +93,57 @@ function StudioReel({ src, poster }: { src: string; poster: string }) {
   </section>;
 }
 
-export function StudioStories({ directory = false }: { directory?: boolean }) {
+export function StudioStories({ directory = false, description = homepageCopy.storiesTitle }: { directory?: boolean; description?: string }) {
   const [index, setIndex] = useState(0);
   const [paused, setPaused] = useState(false);
+  const [storyLinkFocused, setStoryLinkFocused] = useState(false);
+  const [documentVisible, setDocumentVisible] = useState(true);
+  const [revealed, setRevealed] = useState(false);
   const ref = useRef<HTMLElement>(null);
-  const inView = useInView(ref, { amount: 0.35 });
+  const backdrop = useRef<HTMLDivElement>(null);
+  const inView = useInView(ref, { amount: 0.2 });
+  useEffect(() => {
+    const update = () => setDocumentVisible(document.visibilityState === "visible");
+    update();
+    document.addEventListener("visibilitychange", update);
+    return () => document.removeEventListener("visibilitychange", update);
+  }, []);
+  useEffect(() => {
+    const node = backdrop.current;
+    if (!node) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting && entry.boundingClientRect.bottom > 0) return;
+      setRevealed(true);
+      observer.disconnect();
+    });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [directory]);
   const reduced = useReducedMotion();
-  const playing = inView && !paused && reduced === false;
+  const playing = inView && documentVisible && !paused && !storyLinkFocused && reduced === false;
   function move(direction: number) {
     setIndex(current => (current + direction + stories.length) % stories.length);
   }
   useEffect(() => {
     if (!playing) return;
-    const timer = window.setTimeout(() => setIndex(current => (current + 1) % stories.length), 6500);
+    const timer = window.setTimeout(() => setIndex(current => (current + 1) % stories.length), 8000);
     return () => window.clearTimeout(timer);
   }, [index, playing]);
-  return <section ref={ref} className="studio-stories" aria-label="Featured stories">
-    <div className="studio-stories-copy">
-      <SectionHead title={directory ? "Featured stories" : "Journal"} description="A different way of seeing."
-        href={directory ? undefined : "/blog"} />
-    </div>
+  const panel = <section ref={ref} className={directory ? "studio-stories studio-stories-feature" : "studio-stories"} aria-label="Featured stories"
+    data-reveal={directory ? undefined : revealed} style={{ backgroundColor: stories[index].background }}>
+    {!directory && <div className="studio-stories-copy">
+      <SectionHead title="Stories" description={description} href="/blog" action="Read the stories" />
+    </div>}
     <div className="studio-story-media">
-      {stories.map((story, i) => <img key={story.slug} src={story.image} alt="" loading="lazy"
-        data-active={index === i} />)}
+      {stories.map((story, i) => <img key={story.slug} src={story.image} alt={story.alt}
+        loading={directory && i === 0 ? "eager" : "lazy"} decoding="async"
+        aria-hidden={index !== i} data-active={index === i} />)}
       <div className="studio-story-hit-areas">
         <button aria-label="Previous story" onClick={() => move(-1)} />
         <button aria-label="Next story" onClick={() => move(1)} />
       </div>
-      <Link key={index} className="studio-pill studio-story-link" href={`/blog/${stories[index].slug}`}>
+      <Link key={index} className="studio-pill studio-story-link" href={`/blog/${stories[index].slug}`}
+        onFocus={() => setStoryLinkFocused(true)} onBlur={() => setStoryLinkFocused(false)}>
         {stories[index].title}
       </Link>
     </div>
@@ -131,24 +153,35 @@ export function StudioStories({ directory = false }: { directory?: boolean }) {
       <button className="story-pause" onClick={() => setPaused(!paused)} aria-label={paused ? "Play slideshow" : "Pause slideshow"}>{paused ? "▶" : "Ⅱ"}</button>
     </div>
   </section>;
+  return directory ? panel : <div className="studio-stories-backdrop" ref={backdrop}>{panel}</div>;
 }
 
 export function StudioHome({ content }: { content: StudioContent }) {
-  return <main id="main" className="studio-home">
+  const caseSection = useRef<HTMLDivElement>(null);
+  const [dark, setDark] = useState(false);
+  useEffect(() => {
+    const node = caseSection.current;
+    if (!node) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      setDark(entry.isIntersecting || entry.boundingClientRect.top < 0);
+    }, { rootMargin: "0px 0px -50% 0px" });
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
+  return <main id="main" className="studio-home" data-dark={dark}>
     <section className="studio-hero">
       <h1>{content.headline}</h1>
-      <div className="studio-signature">
-        <p>{content.introduction}</p>
-        <div><span>{content.location}</span><span>Strategy · Design · Film</span></div>
-      </div>
+      <p className="studio-signature">{content.introduction}</p>
     </section>
     <StudioReel src={content.reel} poster={content.reelPoster} />
     <section className="studio-section studio-programs">
-      <SectionHead title="Programs" description={content.programsTitle} href="/services" action="Explore Programs" />
-      <StudioProgramList programs={programs.map(([name, description, slug]) => ({ name, description, slug }))} />
-      <Link className="studio-underlink" href="/services">All Programs ({programCount}) <span aria-hidden="true">→</span></Link>
+      <SectionHead title="Services" description={content.programsTitle} href="/services" action="Explore services" />
+      <StudioProgramList programs={featuredServices} />
+      <Link className="studio-underlink" href="/services">All services ({services.length}) <span aria-hidden="true">→</span></Link>
     </section>
-    <StudioCaseShelf projects={content.projects} description={content.projectsTitle} />
-    <StudioStories />
+    <div ref={caseSection}>
+      <StudioCaseShelf projects={content.projects} description={content.projectsTitle} />
+      <StudioStories description={content.storiesTitle || homepageCopy.storiesTitle} />
+    </div>
   </main>;
 }

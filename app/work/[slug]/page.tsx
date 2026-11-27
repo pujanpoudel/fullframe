@@ -35,7 +35,7 @@ export default async function CasePage({ params }: Params) {
     <StudioCaseGallery project={entry} />
     <div className="studio-case-editorial">
       <div>
-        <h2>Programs</h2>
+        <h2>Services</h2>
         <ul>{entry.services.map(name => {
           const service = services.find(item => item.name === name);
           return <li key={name}>{service ? <a href={`/services/${service.slug}`}>{name}</a> : name}</li>;
