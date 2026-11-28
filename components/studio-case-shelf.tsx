@@ -36,7 +36,7 @@ export function StudioCaseShelf({ projects, description }: { projects: Project[]
     if (!node) return;
     const observer = new IntersectionObserver(([entry]) => {
       setEntered(entry.isIntersecting || entry.boundingClientRect.bottom < 0);
-    });
+    }, { rootMargin: "0px 0px 56px" });
     observer.observe(node);
     const videos = [...node.querySelectorAll("video")];
     const playing = new Set<HTMLVideoElement>();

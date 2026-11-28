@@ -3,11 +3,23 @@
 import Link from "next/link";
 import { StudioCaseShelf } from "./studio-case-shelf";
 import { StudioProgramList } from "./studio-program-list";
-import { useEffect, useRef, useState } from "react";
-import { useInView, useReducedMotion } from "framer-motion";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useInView } from "framer-motion";
 import { services } from "@/content/site";
 import { featuredServices, featuredStories as stories, homepageCopy } from "@/content/studio-home";
 import type { Project, StudioContent } from "@/lib/cms/model";
+
+function useReducedMotion() {
+  const [reduced, setReduced] = useState(true);
+  useEffect(() => {
+    const preference = matchMedia("(prefers-reduced-motion: reduce)");
+    const update = () => setReduced(preference.matches);
+    update();
+    preference.addEventListener("change", update);
+    return () => preference.removeEventListener("change", update);
+  }, []);
+  return reduced;
+}
 
 function SectionHead({title, description, href, action = "Explore"}: {
   title: string; description: string; href?: string; action?: string;
@@ -57,6 +69,7 @@ function StudioReel({ src, poster }: { src: string; poster: string }) {
   const [open, setOpen] = useState(false);
   const reduced = useReducedMotion();
   const inView = useInView(section, { amount: 0.25 });
+  const nearViewport = useInView(section, { margin: "160px 0px", once: true });
   useEffect(() => {
     const video = preview.current;
     if (!video) return;
@@ -83,7 +96,8 @@ function StudioReel({ src, poster }: { src: string; poster: string }) {
     <button className="studio-reel-preview"
       aria-label="Play studio reel" disabled={!src}
       onClick={() => { dialog.current?.showModal(); setOpen(true); player.current?.play().catch(() => {}); }}>
-      <video ref={preview} src={src || undefined} poster={poster} playsInline muted loop preload="none" aria-hidden="true" />
+      <video ref={preview} src={src || undefined} poster={poster} playsInline muted loop
+        preload={nearViewport && reduced === false ? "metadata" : "none"} aria-hidden="true" />
     </button>
     <dialog ref={dialog} className="studio-reel-dialog" aria-label="Studio reel" onClose={close}
       onClick={event => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
@@ -130,7 +144,9 @@ export function StudioStories({ directory = false, description = homepageCopy.st
     return () => window.clearTimeout(timer);
   }, [index, playing]);
   const panel = <section ref={ref} className={directory ? "studio-stories studio-stories-feature" : "studio-stories"} aria-label="Featured stories"
-    data-reveal={directory ? undefined : revealed} style={{ backgroundColor: stories[index].background }}>
+    data-reveal={directory ? undefined : revealed} style={{
+      "--story-surface": stories[index].background,
+    } as CSSProperties}>
     {!directory && <div className="studio-stories-copy">
       <SectionHead title="Stories" description={description} href="/blog" action="Read the stories" />
     </div>}
@@ -171,7 +187,7 @@ export function StudioHome({ content }: { content: StudioContent }) {
   return <main id="main" className="studio-home" data-dark={dark}>
     <section className="studio-hero">
       <h1>{content.headline}</h1>
-      <p className="studio-signature">{content.introduction}</p>
+      <div className="studio-intro-scroll"><p className="studio-signature">{content.introduction}</p></div>
     </section>
     <StudioReel src={content.reel} poster={content.reelPoster} />
     <section className="studio-section studio-programs">

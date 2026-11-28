@@ -6,10 +6,9 @@ import { useEffect, useRef, useState } from "react";
 import { StudioWordmark } from "./studio-wordmark";
 import { studioNavigation } from "@/content/studio-home";
 import { AnalyticsPreferences } from "./analytics";
-import { site } from "@/content/site";
 
-export function StudioShell({ children, contactTitle }: {
-  children: React.ReactNode; contactTitle: string;
+export function StudioShell({ children, socials }: {
+  children: React.ReactNode; socials: { label: string; url: string }[];
 }) {
   const pathname = usePathname();
   const menu = useRef<HTMLDialogElement>(null);
@@ -103,9 +102,9 @@ export function StudioShell({ children, contactTitle }: {
           </div>
         </div>
         <div className="studio-footer-base">
-          <div><Link className="studio-footer-logo" href="/"><StudioWordmark inverse /></Link><p>{contactTitle}</p></div>
-          <div>{site.contact.socials.map(({ label, url }) => <a key={url} href={url}>{label}</a>)}
-            <Link href="/privacy">Privacy</Link><AnalyticsPreferences /></div>
+          <Link className="studio-footer-logo" href="/"><StudioWordmark inverse /></Link>
+          <div>{socials.map(({ label, url }) => <a key={label} href={url}>{label}</a>)}
+            <AnalyticsPreferences /></div>
         </div>
       </div>
     </footer>

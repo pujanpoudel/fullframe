@@ -1,4 +1,5 @@
 import { normalizeWhatsAppNumber } from "@/lib/whatsapp";
+import { socialPlatforms, validSocialProfile, type SocialProfiles } from "@/lib/social-links";
 
 export type Project = {
   slug: string; client: string; headline: string; image: string; alt: string;
@@ -12,6 +13,7 @@ export type StudioContent = {
   headline: string; introduction: string; location: string; reel: string; reelPoster: string;
   projectsTitle: string; programsTitle: string; storiesTitle?: string; contactTitle: string;
   whatsappNumber?: string;
+  socialProfiles?: SocialProfiles;
   projects: Project[];
 };
 export function validateContent(value: unknown): value is StudioContent {
@@ -23,6 +25,12 @@ export function validateContent(value: unknown): value is StudioContent {
   if (c.storiesTitle !== undefined && !text(c.storiesTitle)) return false;
   if (c.whatsappNumber !== undefined && (typeof c.whatsappNumber !== "string" ||
     (c.whatsappNumber !== "" && c.whatsappNumber !== normalizeWhatsAppNumber(c.whatsappNumber)))) return false;
+  if (c.socialProfiles !== undefined) {
+    const profiles = c.socialProfiles;
+    if (!profiles || typeof profiles !== "object" || Array.isArray(profiles)) return false;
+    if (!socialPlatforms.every(({ key, domain }) =>
+      profiles[key] === undefined || profiles[key] === "" || validSocialProfile(profiles[key], domain))) return false;
+  }
   const slugs = new Set<string>();
   return c.projects.every(p => {
     if (!p || !text(p.slug,100) || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(p.slug) || slugs.has(p.slug)) return false;

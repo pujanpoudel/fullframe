@@ -71,20 +71,14 @@
     center.append(links, actions);
     const base = document.createElement("div");
     base.className = "studio-footer-base";
-    const signature = document.createElement("div");
     const logo = document.createElement("img");
     logo.src = "/wordmark-inverse.svg";
     logo.alt = "Fullframe Studio";
     const home = newLink("/", "", "studio-footer-logo");
     home.append(logo);
-    signature.append(home);
-    const contact = document.createElement("p");
-    contact.textContent = data?.contactTitle || "What are you ready to make?";
-    signature.append(contact);
     const details = document.createElement("div");
     for (const { label, url } of data?.socials || []) details.append(newLink(url, label));
-    details.append(newLink("/privacy", "Privacy"));
-    base.append(signature, details);
+    base.append(home, details);
     panel.append(center, base);
     for (const child of footer.children) {
       child.hidden = true;
@@ -119,6 +113,8 @@
 
   function brandStories(section, data) {
     if (!section) return;
+    const panel = section.querySelector(".stories");
+    if (panel) panel.dataset.fullframeStories = "true";
     const title = section.querySelector(".section-head h2");
     const description = section.querySelector(".section-head p");
     if (title) title.textContent = "Stories";
@@ -127,6 +123,7 @@
     const slides = section.querySelectorAll(".stories__bg-img");
     const links = section.querySelectorAll("a.story-link");
     data.stories.forEach((story, index) => {
+      panel?.style.setProperty(`--story-surface-${index + 1}`, story.background);
       const photo = mediaPath(story.image);
       if (slides[index] && photo) {
         slides[index].removeAttribute("srcset");
@@ -190,7 +187,13 @@
       visible = entry.intersectionRatio >= .2;
       playback();
     }, { threshold: .2 });
+    const preload = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      if (!reduced.matches) video.preload = "metadata";
+      preload.disconnect();
+    }, { rootMargin: "160px 0px" });
     visibility.observe(trigger);
+    preload.observe(trigger);
     reduced.addEventListener("change", playback);
     document.addEventListener("visibilitychange", playback);
     trigger.addEventListener("click", event => {
@@ -210,6 +213,7 @@
     });
     return () => {
       visibility.disconnect();
+      preload.disconnect();
       reduced.removeEventListener("change", playback);
       document.removeEventListener("visibilitychange", playback);
       video.pause();
@@ -222,7 +226,7 @@
   function animateCaseShelf(shelf) {
     const reveal = new IntersectionObserver(([entry]) => {
       shelf.dataset.entered = String(entry.isIntersecting || entry.boundingClientRect.bottom < 0);
-    });
+    }, { rootMargin: "0px 0px 56px" });
     reveal.observe(shelf);
 
     const reducedMotion = matchMedia("(prefers-reduced-motion: reduce)");
@@ -363,7 +367,10 @@
     const caption = document.createElement("p");
     caption.className = "fullframe-studio-caption";
     caption.textContent = data.introduction;
-    title.parentElement.append(caption);
+    const scrollMotion = document.createElement("div");
+    scrollMotion.className = "fullframe-intro-scroll";
+    scrollMotion.append(caption);
+    title.parentElement.append(scrollMotion);
 
     const cases = document.querySelector(".index-page .case-studies");
     const caseDescription = cases?.querySelector(".section-head hgroup p");

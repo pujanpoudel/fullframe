@@ -16,10 +16,12 @@ button { color:inherit; }
 .studio-menu > p { margin-top:4rem; font-size:.875rem; color:#bcb5b0; }
 .studio-hero { min-height:90svh; display:grid; grid-template-columns:minmax(0,1fr); grid-template-rows:1fr 1fr 1fr; align-items:center; text-align:center; padding:0 2rem; }
 .studio-hero h1 { grid-row:2; font:400 clamp(2.3rem,5.2vw,4.5rem)/1 var(--studio-serif), Georgia,serif; letter-spacing:-.035em; max-width:18ch; margin:auto; animation:studio-rise 1.2s cubic-bezier(.19,1,.22,1) both; }
-.studio-signature {
+.studio-intro-scroll {
   grid-row: 3;
   justify-self: center;
   width: min(31rem, calc(100vw - 1rem));
+}
+.studio-signature {
   color: var(--muted);
   font-size: clamp(.625rem, 3.125vw, .875rem);
   line-height: 1.5;
@@ -267,28 +269,32 @@ button { color:inherit; }
 .studio-project-spines .studio-project-image img { aspect-ratio: .42; }
 .studio-stories-backdrop { background-color: var(--studio-footer-dark); overflow: clip; }
 .studio-stories {
+  --story-ink: #181818;
+  --story-paper: #f7f3eb;
   display: grid; grid-template: "copy media" 1fr "nav media" auto / minmax(0, 42fr) minmax(0, 58fr);
-  gap: 2rem; min-height: min(940px, 100svh); padding: 2rem; background: var(--fg); color: var(--bg);
+  gap: 2rem; min-height: min(940px, 100svh); padding: 2rem; background-color: var(--story-surface); color: var(--story-ink);
 }
 .studio-stories-copy { grid-area: copy; align-self: center; padding-left: clamp(0px, 5vw, 6rem); }
 .studio-stories .studio-section-head { margin: 0; }
-.studio-stories .studio-section-head h2 { color: #d0d0c8; }
-.studio-stories .studio-section-head p { color: inherit; }
-.studio-stories .studio-pill:hover { background: var(--bg); color: var(--fg); }
+.studio-stories .studio-section-head :is(h2, p) { color: inherit; }
+.studio-stories-copy .studio-pill { background: var(--story-ink); border-color: var(--story-ink); color: var(--story-paper); }
+.studio-stories-copy .studio-pill:hover { background: transparent; color: var(--story-ink); }
 .studio-story-media { grid-area: media; position: relative; overflow: hidden; border-radius: 1rem; background: #37302c; }
 .studio-story-media > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; transform-origin: center top; transition: opacity .5s ease, transform 1s var(--studio-ease), visibility .5s; }
 .studio-story-media > img[data-active=false] { opacity: 0; visibility: hidden; transform: scale(1.1); }
 .studio-story-hit-areas { position: absolute; inset: 0; display: flex; }
 .studio-story-hit-areas button { flex: 1; background: none; border: 0; }
 .studio-story-hit-areas button:focus-visible { outline-offset: -6px; color: white; }
-.studio-story-link { position: absolute; bottom: 1.5rem; left: 1.5rem; background: var(--bg); color: var(--fg); animation: studio-rise .8s var(--studio-ease) both; }
+.studio-story-link { position: absolute; bottom: 1.5rem; left: 1.5rem; background: var(--story-paper); color: var(--story-ink); animation: studio-rise .8s var(--studio-ease) both; }
+.studio-stories .studio-story-link:hover { background: var(--story-ink); color: var(--story-paper); }
 .studio-story-nav { grid-area: nav; display: flex; align-items: center; gap: .75rem; margin: 0 0 1.5rem clamp(0px, 5vw, 6rem); max-width: 28rem; z-index: 1; }
+.studio-story-nav { border-radius: 2rem; padding-inline: .75rem; background: var(--story-ink); color: var(--story-paper); }
 .studio-story-nav button { flex: 1; position: relative; height: 36px; border: none; background: none; }
-.studio-story-nav button:not(.story-pause)::before, .studio-story-nav button > span { position: absolute; content: ""; inset: 50% 0 auto; height: 5px; border-radius: 4px; background: #fff6; }
-.studio-story-nav button[aria-pressed=true] > span { background: white; }
+.studio-story-nav button:not(.story-pause)::before, .studio-story-nav button > span { position: absolute; content: ""; inset: 50% 0 auto; height: 5px; border-radius: 4px; background: #85817d; }
+.studio-story-nav button[aria-pressed=true] > span { background: var(--story-paper); }
 .studio-story-nav button .story-progress { transform-origin: left; animation: studio-story-time 6500ms linear both; }
 @keyframes studio-story-time { from { transform: scaleX(0); } to { transform: scaleX(1); } }
-.studio-story-nav .story-pause { flex: 0 0 34px; color: white; }
+.studio-story-nav .story-pause { flex: 0 0 34px; color: inherit; }
 .studio-program-directory { padding-top: 10rem; }
 .studio-directory-title { font-size: 2.25rem; margin: 4rem 0 2rem; }
 @media (max-width: 959px) {
@@ -378,19 +384,18 @@ button { color:inherit; }
   content: "";
   position: absolute;
   pointer-events: none;
-  inset: var(--program-highlight-top, 0px) -.5rem auto;
+  inset: 0 -.5rem auto;
   height: var(--program-highlight-height, 0px);
   border-radius: 1rem;
   background: var(--fg);
   box-shadow: 0 12px 31px #0000001f;
   opacity: 0;
-  transform: scaleX(1.01);
-  transition: top .25s var(--program-ease), height .25s var(--program-ease),
-    transform .25s var(--program-ease), opacity .5s ease;
+  transform: translateY(var(--program-highlight-top, 0px)) scaleX(1.01);
+  transition: height .25s var(--program-ease), transform .25s var(--program-ease), opacity .3s ease;
 }
 .studio-program-list:has(a:is(:hover, :focus-visible))::before {
   opacity: 1;
-  transform: scaleX(1);
+  transform: translateY(var(--program-highlight-top, 0px));
 }
 .studio-program-row {
   position: relative;
@@ -606,6 +611,20 @@ body:has(.studio-home[data-dark="true"]) .studio-header-shell .studio-logo-image
   to { clip-path: inset(0 round 1rem); }
 }
 @keyframes studio-reel-zoom { from { scale: .9; } to { scale: 1; } }
+
+@supports (animation-timeline: scroll()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .studio-intro-scroll {
+      animation: studio-intro-scroll linear both;
+      animation-timeline: scroll(root block);
+      animation-range: 12svh 68svh;
+    }
+  }
+}
+@keyframes studio-intro-scroll {
+  from { translate: 0 0; opacity: 1; }
+  to { translate: 0 -2.5rem; opacity: 0; }
+}
 
 .studio-menu-secondary { align-items: center; justify-content: center; flex-wrap: wrap; }
 .studio-menu-secondary a:is(:hover, :focus-visible) { opacity: .76; }

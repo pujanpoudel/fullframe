@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import { Analytics } from "@/components/analytics";
 import { readContent } from "@/lib/cms/store";
 import { StudioShell } from "@/components/studio-shell";
+import { footerSocialLinks } from "@/lib/social-links";
 import { site } from "@/content/site";
 import { indexable, organization, serializeSchema, siteUrl } from "@/lib/seo";
 import "./globals.css";
@@ -29,7 +30,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   return <html lang="en" className={`${syne.variable} ${inter.variable} ${mono.variable} ${graphik.variable} ${portrait.variable}`}>
     <body>
       <a className="skip-link" href="#main">{site.skip}</a>
-      <StudioShell contactTitle={content.contactTitle}>{children}</StudioShell>
+      <StudioShell socials={footerSocialLinks(content.socialProfiles)}>{children}</StudioShell>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeSchema(organization) }} />
       <Analytics />
     </body>

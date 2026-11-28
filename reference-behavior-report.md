@@ -17,7 +17,7 @@ Reviewed November 21, 2026 using the supplied footer screenshot, the public COLL
 ## Footer and contact
 
 - **Reference.** At a 1,440 × 900 viewport, the captured footer measured 900 CSS pixels high. Its surface was #140700 and the page behind it was #f8f8f7. Moving up 620 pixels moved the dark footer down with the document. The visible contact control exposes the studio email and confirms a successful copy.
-- **Fullframe.** The footer uses the same dark color edge to edge at rest and during scroll, oversized centered navigation, a white pill, and a separate lower row with the studio wordmark and privacy links. The end of the homepage has a dark backing behind Stories, and Stories remains revealed when visitors scroll back from the footer. The newsletter is removed.
+- **Fullframe.** The footer uses the same dark color edge to edge at rest and during scroll, oversized centered navigation, a white pill, and a lower row with the studio wordmark and links to Instagram, TikTok and Facebook. The end of the homepage has a dark backing behind Stories, and Stories remains revealed when visitors scroll back from the footer. The newsletter is removed.
 - **Contact us.** The page combines contact information with the enquiry form. When a public email is configured, visitors can open their email app or use Copy email. When a studio WhatsApp number is published, the contact page also links directly to that number. Local email and form delivery credentials were unavailable in this review. [COLLINS homepage](https://wearecollins.com/) · [Shared footer styles](app/studio-footer.css) · [Fullframe contact](components/contact.tsx)
 
 ## Team

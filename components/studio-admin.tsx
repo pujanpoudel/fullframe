@@ -6,6 +6,7 @@ import { AdminListRow, AdminMediaPreview, type AdminPageSummary } from "./studio
 import { AdminLoading } from "./studio-admin-loading";
 import { MAX_PHOTO_BYTES, MAX_VIDEO_BYTES } from "@/lib/cms/upload-limits";
 import { demoWhatsAppNumber, normalizeWhatsAppNumber } from "@/lib/whatsapp";
+import { socialPlatforms, validSocialProfile } from "@/lib/social-links";
 import type { Project, StudioContent } from "@/lib/cms/model";
 type Section = "Overview" | "Pages" | "Projects" | "Media library" | "Contact settings";
 export function StudioAdmin({ initial, pageSummaries }: { initial: StudioContent | null; pageSummaries: AdminPageSummary[] }) {
@@ -13,6 +14,7 @@ export function StudioAdmin({ initial, pageSummaries }: { initial: StudioContent
   const [section,setSection] = useState<Section>("Overview");
   const [selected,setSelected] = useState<number | null>(null);
   const [contactExpanded, setContactExpanded] = useState(false);
+  const [socialExpanded, setSocialExpanded] = useState(false);
   const [confirmation, setConfirmation] = useState<{
     title: string; details: string; action: string; cancel: string; run: () => void;
   } | null>(null);
@@ -58,8 +60,20 @@ export function StudioAdmin({ initial, pageSummaries }: { initial: StudioContent
       setMessage("Enter a WhatsApp number with the country code, using 8 to 15 digits.");
       return;
     }
+    const invalidSocial = socialPlatforms.find(({ key, domain }) => {
+      const value = content?.socialProfiles?.[key]?.trim();
+      return value && !validSocialProfile(value, domain);
+    });
+    if (invalidSocial) {
+      setSection("Contact settings");
+      setSocialExpanded(true);
+      setMessage(`Enter an HTTPS link on ${invalidSocial.domain} or leave ${invalidSocial.label} blank.`);
+      return;
+    }
+    const socialProfiles = Object.fromEntries(socialPlatforms.map(({ key }) =>
+      [key, content?.socialProfiles?.[key]?.trim() ?? ""]));
     setOperation({ label: publish ? "Publishing changes…" : "Saving draft…" });setMessage("");
-    try {const r=await fetch("/api/admin/content",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({content:{...content,whatsappNumber},publish})});const data=await r.json();if(!r.ok) throw Error(data.error);setContent(current=>current?{...current,whatsappNumber}:current);setDirty(false);setMessage(publish?"Published. Your website is up to date.":"Draft saved. The live website is unchanged.");}
+    try {const r=await fetch("/api/admin/content",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({content:{...content,whatsappNumber,socialProfiles},publish})});const data=await r.json();if(!r.ok) throw Error(data.error);setContent(current=>current?{...current,whatsappNumber,socialProfiles}:current);setDirty(false);setMessage(publish?"Published. Your website is up to date.":"Draft saved. The live website is unchanged.");}
     catch(e){setMessage((e as Error).message);}finally{setOperation(null);}
   }
   async function upload(file: File, done: (src: string) => void, expectVideo = false) {
@@ -340,7 +354,7 @@ export function StudioAdmin({ initial, pageSummaries }: { initial: StudioContent
                   {([
                     ["headline", "Main headline"], ["introduction", "Studio introduction"],
                     ["programsTitle", "Services heading"], ["projectsTitle", "Case Studies heading"],
-                    ["storiesTitle", "Stories heading"], ["contactTitle", "Footer message"],
+                    ["storiesTitle", "Stories heading"],
                   ] as const).map(([key, label]) => <label className="admin-field" key={key}>
                     {label}
                     <textarea rows={key === "introduction" ? 3 : 2} value={draft[key] ?? ""}
@@ -429,6 +443,16 @@ export function StudioAdmin({ initial, pageSummaries }: { initial: StudioContent
                   onChange={event => update("whatsappNumber", event.target.value)} />
               </label>
               <p>Include the country code. Publish changes to update the tier buttons and contact page.</p>
+            </AdminListRow>
+            <AdminListRow title="Social links" meta="Website footer" description="Instagram, TikTok and Facebook"
+              expanded={socialExpanded} onToggle={setSocialExpanded}>
+              {socialPlatforms.map(({ key, label, domain }) => <label className="admin-field" key={key}>
+                {label} URL
+                <input type="url" maxLength={500} placeholder={`https://www.${domain}/`}
+                  value={draft.socialProfiles?.[key] ?? ""}
+                  onChange={event => update("socialProfiles", { ...draft.socialProfiles, [key]: event.target.value })} />
+              </label>)}
+              <p>Leave a field blank to link to the platform’s homepage. Publish changes to update the footer.</p>
             </AdminListRow>
           </ul>}
         </div>

@@ -20,7 +20,7 @@ Use Node.js 22 or newer. Run `pnpm install --frozen-lockfile`, then `pnpm dev`. 
 
 | Change | File |
 | --- | --- |
-| Navigation, homepage copy, service scopes, stats, testimonials and social links | `content/site.ts` |
+| Navigation, homepage copy, service scopes, stats and testimonials | `content/site.ts` |
 | Dedicated service-page descriptions, deliverables and FAQs | `content/service-pages.ts` |
 | About, contact, portfolio and privacy page copy | `content/pages.ts` |
 | Blog posts, topic labels and sources | `content/blog.ts` |
@@ -56,7 +56,7 @@ Copy `.env.example` to `.env.local` for local setup. Add the same values to your
 - Set `NEXT_PUBLIC_SITE_URL` to the public HTTPS origin for canonical URLs and indexing. Vercel Preview is set to noindex.
 - Configure the three Resend variables in `.env.example`. The sender must use a verified domain. Each email includes a visitor reply-to address. Without delivery settings, the site shows an unavailable state for the form.
 - Configure the Upstash Redis URL and token for Vercel production. The API requires them in production so the five-requests-per-ten-minutes quota works across function instances. Local development can use an in-memory limiter. Separate Vercel environments have separate limits.
-- Set the public email in `CONTACT_PUBLIC_EMAIL` and the WhatsApp number in **Admin → Contact settings**. Save a draft to review or publish to update the tier links and contact page. An empty field uses `NEXT_PUBLIC_WHATSAPP_NUMBER` or the reserved demo number. Add social profile URLs in `content/site.ts`.
+- Set the public email in `CONTACT_PUBLIC_EMAIL` and the WhatsApp number in **Admin → Contact settings**. Save a draft to review or publish to update the tier links and contact page. An empty field uses `NEXT_PUBLIC_WHATSAPP_NUMBER` or the reserved demo number. Set footer profile URLs under **Contact settings → Social links**. Empty fields link to the corresponding platform’s homepage.
 - GA4 and Meta Pixel require their respective IDs and the visitor's opt-in. Visitors can reopen Analytics preferences from the footer. `lib/analytics.ts` handles CTA, package and successful enquiry events without sending contact fields to either vendor. Review the privacy notice and provider settings for your deployment before enabling tracking.
 - The prices, work and quotes are illustrative. Replace them with approved pricing, portfolio material and testimonials before going live.
 - Run a mobile Lighthouse audit on the deployed URL and test a real lead through Resend and Redis. Verify the analytics events if you enable either tracker.

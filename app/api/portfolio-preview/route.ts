@@ -1,6 +1,7 @@
 import { featuredServices, featuredStories, homepageCopy } from "@/content/studio-home";
-import { services, site } from "@/content/site";
+import { services } from "@/content/site";
 import { readContent } from "@/lib/cms/store";
+import { footerSocialLinks } from "@/lib/social-links";
 
 export async function GET() {
   const content = await readContent();
@@ -13,8 +14,7 @@ export async function GET() {
     projectsTitle: content.projectsTitle,
     programsTitle: content.programsTitle,
     storiesTitle: content.storiesTitle || homepageCopy.storiesTitle,
-    contactTitle: content.contactTitle,
-    socials: site.contact.socials,
+    socials: footerSocialLinks(content.socialProfiles),
     servicesCount: services.length,
     services: featuredServices,
     stories: featuredStories,

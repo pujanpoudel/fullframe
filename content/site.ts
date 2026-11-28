@@ -84,7 +84,6 @@ export const site = {
     unavailable: "The form is temporarily unavailable. Please try again later.",
     error: "We couldn’t send your enquiry. Please try again.",
     whatsapp: "Message on WhatsApp", footer: "Creative and growth studio / Kathmandu",
-    socials: [] as { label: string; url: string }[],
   },
 } as const;
 
