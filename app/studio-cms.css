@@ -67,3 +67,21 @@ html:has(.admin-shell, .admin-login) {
   }
   html:has(.admin-shell) { scroll-padding-top: 5.5rem; }
 }
+.admin-library-upload {
+  display: grid;
+  justify-items: end;
+  gap: .6rem;
+  max-width: 30rem;
+}
+.admin-upload-feedback {
+  padding: .65rem .8rem;
+  border-radius: .35rem;
+  color: #24482f;
+  background: #e6eee4;
+  font-size: .875rem;
+  line-height: 1.45;
+}
+.admin-upload-feedback[data-tone="error"] {
+  color: #752520;
+  background: #f8e5e1;
+}

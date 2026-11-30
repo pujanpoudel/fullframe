@@ -3,6 +3,7 @@ import Link from "next/link";
 import { StudioWordmark } from "./studio-wordmark";
 import { useEffect, useRef, useState } from "react";
 import { AdminListRow, AdminMediaPreview, type AdminPageSummary } from "./studio-admin-list";
+import { AdminMediaUpload, type UploadResult } from "./studio-admin-upload";
 import { AdminLoading } from "./studio-admin-loading";
 import { uploadMedia } from "@/lib/cms/upload-client";
 import { MAX_PHOTO_BYTES, MAX_VIDEO_BYTES } from "@/lib/cms/upload-limits";
@@ -154,18 +155,18 @@ export function StudioAdmin({ initial, pageSummaries }: { initial: StudioContent
       setMessage((error as Error).message);
     } finally { setOperation(null); }
   }
-  async function upload(file: File, done: (src: string) => void, expectVideo = false) {
+  async function upload(file: File, done?: (src: string) => void, expectVideo = false): Promise<UploadResult> {
     const video = file.type === "video/mp4" || /\.mp4$/i.test(file.name);
     if (expectVideo && !video) {
-      setMessage("Choose an MP4 video. Export MOV files to MP4 first.");
-      return;
+      return { tone: "error", message: "Choose an MP4 video. Export MOV files to MP4 first." };
     }
     if (!file.size || file.size > (video ? MAX_VIDEO_BYTES : MAX_PHOTO_BYTES)) {
-      setMessage(video ? "Choose an MP4 between 1 byte and 500 MB." : "Choose a photo between 1 byte and 50 MB.");
-      return;
+      return { tone: "error", message: video
+        ? "Choose an MP4 smaller than 500 MB."
+        : "Choose a photo smaller than 50 MB." };
     }
     const label = video ? "Uploading video…" : "Uploading photo…";
-    setOperation({ label, progress: null });
+    setOperation({ label: video ? "Preparing video upload…" : label, progress: null });
     setMessage("");
     try {
       const source = await uploadMedia(file, video, {
@@ -173,10 +174,12 @@ export function StudioAdmin({ initial, pageSummaries }: { initial: StudioContent
         processing: () => setOperation({ label: "Processing file…" }),
       });
       setUploads(previous => [source, ...previous]);
-      done(source);
-      setMessage("Uploaded. Save your draft or publish to use it on the website.");
+      done?.(source);
+      return { tone: "success", message: done
+        ? "Uploaded. Save your draft or publish to use it on the website."
+        : "Uploaded to the media library." };
     } catch (error) {
-      setMessage(error instanceof Error ? error.message : "The upload failed. Try again.");
+      return { tone: "error", message: error instanceof Error ? error.message : "The upload failed. Try again." };
     } finally {
       setOperation(null);
     }
@@ -194,20 +197,8 @@ export function StudioAdmin({ initial, pageSummaries }: { initial: StudioContent
   }
 
   function uploadField(label: string, value: string, onChange: (src: string) => void, video = false) {
-    return <div className="admin-field">
-      <span>{label}</span>
-      <div className="admin-media-input">
-        <input aria-label={label} value={value} onChange={event => onChange(event.target.value)} placeholder="Choose a file or paste its media path" />
-        <label className="admin-upload">Upload
-          <input type="file" aria-label={`Upload ${label.toLowerCase()}`} accept={video ? "video/mp4,.mp4" : "image/jpeg,image/png,image/webp"}
-            disabled={busy} onChange={event => {
-              const file = event.target.files?.[0];
-              if (file) void upload(file, onChange, video);
-              event.target.value = "";
-            }} />
-        </label>
-      </div>
-    </div>;
+    return <AdminMediaUpload label={label} value={value} onChange={onChange} video={video} disabled={busy}
+      onUpload={file => upload(file, onChange, video)} />;
   }
 
   async function signOut() {
@@ -498,14 +489,7 @@ export function StudioAdmin({ initial, pageSummaries }: { initial: StudioContent
           {section === "Media library" && <>
             <div className="admin-section-title">
               <div><h2>Photos and videos</h2><p>Photos up to 50 MB · MP4 up to 500 MB</p></div>
-              <label className="admin-upload admin-primary">Upload file
-                <input type="file" aria-label="Upload file" accept="image/jpeg,image/png,image/webp,video/mp4,.mp4" disabled={busy}
-                  onChange={event => {
-                    const file = event.target.files?.[0];
-                    if (file) void upload(file, () => {});
-                    event.target.value = "";
-                  }} />
-              </label>
+              <AdminMediaUpload label="Upload file" disabled={busy} onUpload={upload} />
             </div>
             {libraryStatus === "loading" && <p role="status">Loading uploaded files…</p>}
             {libraryStatus === "error" && <p role="status">Uploaded files couldn’t be loaded. Reload to try again.</p>}
