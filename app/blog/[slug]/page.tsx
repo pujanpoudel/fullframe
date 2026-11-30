@@ -2,16 +2,19 @@ import Image from "next/image";
 import { notFound } from "next/navigation";
 import { AuditLink, Breadcrumbs, PageIntro } from "@/components/page-parts";
 import { Cta } from "@/components/ui";
-import { blogCopy, formatDate, posts, readingMinutes, topics } from "@/content/blog";
-import { services, site } from "@/content/site";
+import { blogCopy, formatDate, readingMinutes, topics } from "@/content/blog";
+import { site } from "@/content/site";
 import { organizationId, pageMetadata, serializeSchema, siteUrl } from "@/lib/seo";
 
+import { readSiteContent } from "@/lib/cms/site-content";
+import { studioStories, studioServices } from "@/lib/cms/catalog";
+
 type Props = { params: Promise<{ slug: string }> };
-export const dynamicParams = false;
-export const generateStaticParams = () => posts.map(({ slug }) => ({ slug }));
 
 export async function generateMetadata({ params }: Props) {
   const { slug } = await params;
+  const content = await readSiteContent();
+  const posts = studioStories(content);
   const post = posts.find((item) => item.slug === slug);
   if (!post) notFound();
   return pageMetadata({ ...post, image: post.cover, path: `/blog/${slug}` });
@@ -19,11 +22,13 @@ export async function generateMetadata({ params }: Props) {
 
 export default async function ArticlePage({ params }: Props) {
   const { slug } = await params;
+  const content = await readSiteContent();
+  const posts = studioStories(content);
   const post = posts.find((item) => item.slug === slug);
   if (!post) notFound();
   const path = `/blog/${slug}`;
   const topicPath = `/blog/topic/${post.topic}`;
-  const service = services.find(({ slug }) => slug === post.service);
+  const service = studioServices(content).find(({ slug }) => slug === post.service);
   const others = posts.filter((item) => item.slug !== slug);
   const related = [...others.filter((item) => item.topic === post.topic), ...others.filter((item) => item.topic !== post.topic)].slice(0, 3);
   const schema = {

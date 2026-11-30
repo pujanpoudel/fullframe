@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { packages, type Billing, type Currency } from "@/content/packages";
+import type { Tier, Billing, Currency } from "@/content/packages";
 import { site } from "@/content/site";
 import { track } from "@/lib/analytics";
 import { demoWhatsAppNumber } from "@/lib/whatsapp";
@@ -9,7 +9,7 @@ import { Arrow } from "./ui";
 
 const pricing = site.pricing;
 
-export function Pricing({ whatsapp }: { whatsapp: string }) {
+export function Pricing({ whatsapp, packages }: { whatsapp: string; packages: Tier[] }) {
   const [currency, setCurrency] = useState<Currency>("NPR");
   const [billing, setBilling] = useState<Billing>("monthly");
   const [requirements, setRequirements] = useState("");
@@ -56,7 +56,7 @@ export function Pricing({ whatsapp }: { whatsapp: string }) {
           `Scope: ${scope.includes.join(", ")}`,
           requirements.trim() && `Requirements: ${requirements.trim()}`,
         ].filter(Boolean).join("\n");
-        return <article className="pricing-card" key={tier.id} id={`package-${tier.id}`}>
+        return <article className="pricing-card" data-featured={tier.featured || undefined} key={tier.id} id={`package-${tier.id}`}>
           <h2>{tier.name}</h2>
           <p className="price">{price
             ? <>{pricing.from} <strong>{price}</strong> {billing === "monthly" ? "/ month" : "/ project"}</>

@@ -1,7 +1,8 @@
 import { createHmac } from "node:crypto";
 import { NextRequest, NextResponse } from "next/server";
-import { packages } from "@/content/packages";
-import { services, site } from "@/content/site";
+import { studioPackages, studioServices } from "@/lib/cms/catalog";
+import { readPublishedContent } from "@/lib/cms/published-content";
+import { site } from "@/content/site";
 import { contactReady } from "@/lib/contact-config";
 
 export const runtime = "nodejs";
@@ -10,7 +11,7 @@ const limit = 5;
 const localWindows = new Map<string, { count: number; expires: number }>();
 const fields = { name: 100, email: 254, phone: 50, company: 150, profile: 240, budget: 80, message: 3000, package: 30, billing: 10, currency: 3 };
 const budgetOptions = new Set<string>(site.contact.budgets);
-const serviceNames = new Set<string>(services.map(({ name }) => name));
+
 
 function reply(status: number, retryAfter?: number) {
   return NextResponse.json({ ok: status === 200 }, {
@@ -80,12 +81,16 @@ export async function POST(request: NextRequest) {
     if (typeof value !== "string" || value.length > fields[key]) return reply(400);
     lead[key] = value.trim();
   }
+  const content = await readPublishedContent().catch(() => null);
+  if (!content) return reply(503);
+  const services = studioServices(content);
+  const serviceNames = new Set(services.map(({ name }) => name));
   const interests = input.interests ?? [];
   if (!Array.isArray(interests) || interests.length > services.length ||
       interests.some((name) => typeof name !== "string" || !serviceNames.has(name))) return reply(400);
   if (!lead.name || !lead.message || !/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(lead.email)) return reply(400);
   if (lead.budget && !budgetOptions.has(lead.budget)) return reply(400);
-  const tier = packages.find(({ id }) => id === lead.package);
+  const tier = studioPackages(content).find(({ id }) => id === lead.package);
   if ((lead.package || lead.billing || lead.currency) && (!tier ||
     !["monthly", "project"].includes(lead.billing) || !["NPR", "USD"].includes(lead.currency))) return reply(400);
 

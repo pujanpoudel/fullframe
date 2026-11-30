@@ -1,9 +1,12 @@
 import Link from "next/link";
-import { blogCopy, formatDate, posts, readingMinutes, topics, type Topic } from "@/content/blog";
+import { blogCopy, formatDate, readingMinutes, topics, type Topic } from "@/content/blog";
 import { BlogIndex } from "./blog-index";
 
-export function ArticleArchive({ topic }: { topic?: Topic }) {
-  const entries = posts.filter((post) => !topic || post.topic === topic).map((post) => ({
+import { studioStories } from "@/lib/cms/catalog";
+import { readSiteContent } from "@/lib/cms/site-content";
+
+export async function ArticleArchive({ topic }: { topic?: Topic }) {
+  const entries = studioStories(await readSiteContent()).filter((post) => !topic || post.topic === topic).map((post) => ({
     slug: post.slug, title: post.title, description: post.description, topic: topics[post.topic],
     date: formatDate(post.published), published: post.published, minutes: readingMinutes(post), cover: post.cover,
   }));

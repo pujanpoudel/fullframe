@@ -1,8 +1,8 @@
 "use client";
 
 import { useEffect, useState, type FormEvent } from "react";
-import { packages } from "@/content/packages";
-import { services, site } from "@/content/site";
+import type { Tier } from "@/content/packages";
+import { site } from "@/content/site";
 import { track } from "@/lib/analytics";
 import { Arrow } from "./ui";
 
@@ -10,7 +10,7 @@ const copy = site.contact;
 type Selection = { package: string; billing: string; currency: string };
 const emptySelection = { package: "", billing: "", currency: "" };
 
-function selectionFromUrl(): Selection {
+function selectionFromUrl(packages: Tier[]): Selection {
   const params = new URLSearchParams(location.search);
   const tier = packages.find(({ id }) => id === params.get("package"));
   const billing = params.get("billing");
@@ -19,14 +19,14 @@ function selectionFromUrl(): Selection {
     ? { package: tier.id, billing, currency } : emptySelection;
 }
 
-export function ContactForm({ enabled }: { enabled: boolean }) {
+export function ContactForm({ enabled, packages, services }: { enabled: boolean; packages: Tier[]; services: { slug: string; name: string }[] }) {
   const [selection, setSelection] = useState(emptySelection);
   const [interests, setInterests] = useState<string[]>([]);
   const [status, setStatus] = useState<keyof Pick<typeof copy, "success" | "invalid" | "rateLimited" | "unavailable" | "error">>();
   const [pending, setPending] = useState(false);
 
   useEffect(() => {
-    const sync = () => setSelection(selectionFromUrl());
+    const sync = () => setSelection(selectionFromUrl(packages));
     sync();
     const requested = new URLSearchParams(location.search).get("service");
     const service = services.find(({ slug }) => slug === requested);
@@ -37,7 +37,7 @@ export function ContactForm({ enabled }: { enabled: boolean }) {
       window.removeEventListener("fullframe:package", sync);
       window.removeEventListener("popstate", sync);
     };
-  }, []);
+  }, [packages, services]);
 
   function clear() {
     const url = new URL(location.href);

@@ -622,8 +622,8 @@ body:has(.studio-home[data-dark="true"]) .studio-header-shell .studio-logo-image
   }
 }
 @keyframes studio-intro-scroll {
-  from { translate: 0 0; opacity: 1; }
-  to { translate: 0 -2.5rem; opacity: 0; }
+  from { translate: 0 0; }
+  to { translate: 0 calc(-1 * clamp(3.5rem, 8svh, 5.5rem)); }
 }
 
 .studio-menu-secondary { align-items: center; justify-content: center; flex-wrap: wrap; }

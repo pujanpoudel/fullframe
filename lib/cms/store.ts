@@ -17,20 +17,17 @@ export const initialContent: StudioContent = {
     results: [{value:"9 seconds",label:"Silent concept reel"}], video:{src:"/work/concept-reel.mp4"}, published:true,
   }],
 };
-export async function readContent(kind: "draft" | "published" = "published"): Promise<StudioContent> {
-  if (kind === "published") {
-    const remote = await readR2Object("content/published.json");
+export async function readContent(kind: "draft" | "published" = "published", includeRemote = true): Promise<StudioContent> {
+  if (includeRemote) {
+    const remote = await readR2Object(`content/${kind}.json`);
     if (remote?.Body) return JSON.parse(await remote.Body.transformToString());
   }
   try { return JSON.parse(await readFile(path.join(dataDirectory, `${kind}.json`), "utf8")); }
   catch (e) { if ((e as NodeJS.ErrnoException).code !== "ENOENT") throw e; return kind === "draft" ? readContent("published") : initialContent; }
 }
 export async function writeContent(content: StudioContent, kind: "draft" | "published") {
-  if (kind === "published") {
-    const publicContent = { ...content, projects: content.projects.filter(project => project.published) };
-    if (await writeR2Object("content/published.json", JSON.stringify(publicContent), "application/json")) return;
-    content = publicContent;
-  }
+  if (kind === "published") content = { ...content, projects: content.projects.filter(project => project.published) };
+  if (await writeR2Object(`content/${kind}.json`, JSON.stringify(content), "application/json")) return;
 
   await mkdir(dataDirectory, { recursive: true });
   const temporary = path.join(dataDirectory, `${kind}-${randomUUID()}.tmp`);

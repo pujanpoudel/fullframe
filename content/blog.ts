@@ -1,4 +1,4 @@
-import { site, type services } from "./site";
+import { site } from "./site";
 
 export const topics = {
   strategy: "Strategy",
@@ -26,14 +26,14 @@ export const blogCopy = {
 };
 
 export type Topic = keyof typeof topics;
-type Post = {
+export type Post = {
   slug: string;
   topic: Topic;
   title: string;
   description: string;
   published: string;
   author: string;
-  service: (typeof services)[number]["slug"];
+  service: string;
   cover?: { src: string; alt: string };
   sections: {
     title: string;

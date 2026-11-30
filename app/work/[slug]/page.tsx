@@ -2,15 +2,15 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Cta } from "@/components/ui";
 import { StudioCaseGallery } from "@/components/studio-case-gallery";
-import { readContent } from "@/lib/cms/store";
-import { services, site } from "@/content/site";
+import { studioServices } from "@/lib/cms/catalog";
+import { readSiteContent } from "@/lib/cms/site-content";
+import { services as defaultServices, site } from "@/content/site";
 
 type Params = { params: Promise<{ slug: string }> };
-export const dynamic = "force-dynamic";
 
 export async function generateMetadata({ params }: Params): Promise<Metadata> {
   const { slug } = await params;
-  const entry = (await readContent()).projects.find((item) => item.slug === slug && item.published);
+  const entry = (await readSiteContent()).projects.find((item) => item.slug === slug && item.published);
   if (!entry) notFound();
   const path = `/work/${entry.slug}`;
   return {
@@ -23,7 +23,9 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 
 export default async function CasePage({ params }: Params) {
   const { slug } = await params;
-  const entry = (await readContent()).projects.find((item) => item.slug === slug && item.published);
+  const content = await readSiteContent();
+  const services = studioServices(content);
+  const entry = content.projects.find((item) => item.slug === slug && item.published);
   if (!entry) notFound();
   const copy = site.work;
   return <main id="main" className="studio-case-detail">
@@ -37,7 +39,8 @@ export default async function CasePage({ params }: Params) {
       <div>
         <h2>Services</h2>
         <ul>{entry.services.map(name => {
-          const service = services.find(item => item.name === name);
+          const legacySlug = defaultServices.find(item => item.name === name)?.slug;
+          const service = services.find(item => item.name === name || item.slug === legacySlug);
           return <li key={name}>{service ? <a href={`/services/${service.slug}`}>{name}</a> : name}</li>;
         })}</ul>
       </div>

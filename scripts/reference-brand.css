@@ -183,6 +183,6 @@ button[href^="apply@"], button[href^="press@"] { display: none !important; }
 @keyframes fullframe-heading-rise { from { transform: translateY(2.5rem); } to { transform: translateY(0); } }
 @keyframes fullframe-reel-scale { from { scale: .9; animation-timing-function: ease-out; } to { scale: 1; } }
 @keyframes fullframe-intro-scroll {
-  from { translate: 0 0; opacity: 1; }
-  to { translate: 0 -2.5rem; opacity: 0; }
+  from { translate: 0 0; }
+  to { translate: 0 calc(-1 * clamp(3.5rem, 8svh, 5.5rem)); }
 }

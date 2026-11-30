@@ -1,0 +1,69 @@
+.studio-draft-banner {
+  position: fixed;
+  z-index: 100;
+  right: 1rem;
+  bottom: 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  gap: .5rem;
+  align-items: center;
+  max-width: calc(100% - 2rem);
+  padding: .55rem .75rem;
+  border-radius: .75rem;
+  color: white;
+  background: #211710;
+  box-shadow: 0 .25rem 1rem #21171040;
+}
+.studio-draft-banner span { margin-inline: .35rem; }
+.studio-draft-banner button {
+  color: #211710;
+  background: #fff;
+  border-radius: .4rem;
+  padding: .5rem .65rem;
+  cursor: pointer;
+}
+.admin-topbar form { display: contents; }
+.admin-field select {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: .55rem .7rem;
+  border: 1px solid #ded9d2;
+  border-radius: .4rem;
+  color: inherit;
+  background: #fff;
+}
+.admin-field small { color: #62574f; }
+.admin-field-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0 1rem;
+}
+.admin-catalog-group {
+  min-width: 0;
+  padding: .8rem 1rem 1rem;
+  margin: 1.25rem 0;
+  border: 1px solid #ded9d2;
+  border-radius: .5rem;
+}
+.admin-catalog-group legend { padding-inline: .35rem; font-weight: 600; }
+.admin-catalog-group .admin-checkbox { margin-block: .5rem; }
+@media (max-width: 600px) {
+  .admin-field-pair { grid-template-columns: 1fr; }
+}
+.admin-sidebar { overflow-y: auto; }
+.admin-sidebar-foot { padding-top: 1rem; }
+.admin-topbar > div { flex-wrap: wrap; }
+.pricing-card[data-featured] { border-color: #211710; }
+html:has(.admin-shell, .admin-login) {
+  scroll-behavior: auto;
+  scroll-padding-top: 0;
+}
+@media (min-width: 901px) {
+  .admin-topbar {
+    position: sticky;
+    z-index: 2;
+    top: 0;
+    background: #f4f3f0;
+  }
+  html:has(.admin-shell) { scroll-padding-top: 5.5rem; }
+}

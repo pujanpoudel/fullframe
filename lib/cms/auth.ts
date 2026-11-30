@@ -12,4 +12,8 @@ export async function isAdmin() {
   const [expires, signature] = token.split(".");
   return !!signature && Number(expires) > Date.now() && equal(signature, sign(expires));
 }
-export function sameOrigin(request: Request) { return request.headers.get("origin") === new URL(request.url).origin; }
+export function sameOrigin(request: Request) {
+  const url = new URL(request.url);
+  const host = request.headers.get("host") ?? url.host;
+  return request.headers.get("origin") === `${url.protocol}//${host}`;
+}

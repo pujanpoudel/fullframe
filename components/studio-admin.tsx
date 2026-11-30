@@ -7,8 +7,39 @@ import { AdminLoading } from "./studio-admin-loading";
 import { MAX_PHOTO_BYTES, MAX_VIDEO_BYTES } from "@/lib/cms/upload-limits";
 import { demoWhatsAppNumber, normalizeWhatsAppNumber } from "@/lib/whatsapp";
 import { socialPlatforms, validSocialProfile } from "@/lib/social-links";
+import { catalogSections, StudioAdminCatalog, type CatalogSection } from "./studio-admin-catalog";
+import { studioPackages, studioServices, studioStories, studioTeam } from "@/lib/cms/catalog";
+import { publishOptions, type PublishScope } from "@/lib/cms/sections";
+import type { StudioVersion } from "@/lib/cms/publishing";
 import type { Project, StudioContent } from "@/lib/cms/model";
-type Section = "Overview" | "Pages" | "Projects" | "Media library" | "Contact settings";
+const navSections = ["Overview", "Pages", "Projects", ...catalogSections, "Media library", "Contact settings", "Version history"] as const;
+type Section = typeof navSections[number];
+const defaultScope: Partial<Record<Section, PublishScope>> = {
+  Pages: "home", Projects: "projects", Stories: "stories", Team: "team", Services: "services",
+  Packages: "packages", "Contact settings": "contact",
+};
+const pageEditors: Record<string, CatalogSection> = {
+  "/blog": "Stories", "/team": "Team", "/services": "Services", "/packages": "Packages",
+};
+
+function pageInDraft(page: AdminPageSummary, draft: StudioContent): AdminPageSummary {
+  switch (page.href) {
+    case "/blog": {
+      const stories = studioStories(draft);
+      return { ...page, preview: stories[0]?.cover?.src, details: `${stories.length} stories` };
+    }
+    case "/team": {
+      const team = studioTeam(draft);
+      return { ...page, preview: team.image, description: team.subtitle, details: team.overview };
+    }
+    case "/services":
+      return { ...page, details: studioServices(draft).map(service => service.name).join(" · ") };
+    case "/packages":
+      return { ...page, details: studioPackages(draft).map(tier => tier.name).join(" · ") };
+    default:
+      return page;
+  }
+}
 export function StudioAdmin({ initial, pageSummaries }: { initial: StudioContent | null; pageSummaries: AdminPageSummary[] }) {
   const [content,setContent] = useState(initial);
   const [section,setSection] = useState<Section>("Overview");
@@ -16,8 +47,12 @@ export function StudioAdmin({ initial, pageSummaries }: { initial: StudioContent
   const [contactExpanded, setContactExpanded] = useState(false);
   const [socialExpanded, setSocialExpanded] = useState(false);
   const [confirmation, setConfirmation] = useState<{
-    title: string; details: string; action: string; cancel: string; run: () => void;
+    title: string; details: string; action: string; cancel: string; chooseScope?: boolean; run: (scope: PublishScope) => void;
   } | null>(null);
+  const [publishScope, setPublishScope] = useState<PublishScope>("all");
+  const [versions, setVersions] = useState<StudioVersion[]>([]);
+  const [historyState, setHistoryState] = useState<"loading" | "ready" | "error">("loading");
+  const [historyRevision, refreshHistory] = useState(0);
   const confirmDialog = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     if (confirmation) confirmDialog.current?.showModal();
@@ -28,6 +63,19 @@ export function StudioAdmin({ initial, pageSummaries }: { initial: StudioContent
   const busy = operation !== null;
   const [libraryStatus, setLibraryStatus] = useState<"loading" | "ready" | "error">("loading");
   const signedIn = content !== null;
+  useEffect(() => {
+    if (!signedIn || section !== "Version history") return;
+    const controller = new AbortController();
+    setHistoryState("loading");
+    fetch("/api/admin/history", { signal: controller.signal }).then(async response => {
+      if (!response.ok) throw new Error("Could not load version history.");
+      const history = await response.json();
+      if (controller.signal.aborted) return;
+      setVersions(history);
+      setHistoryState("ready");
+    }).catch(() => { if (!controller.signal.aborted) setHistoryState("error"); });
+    return () => controller.abort();
+  }, [signedIn, section, historyRevision]);
   const [dirty,setDirty] = useState(false);
   const [uploads,setUploads] = useState<string[]>([]);
   useEffect(() => {
@@ -51,7 +99,7 @@ export function StudioAdmin({ initial, pageSummaries }: { initial: StudioContent
     try { const r=await fetch("/api/admin/session",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password})});const data=await r.json();if(!r.ok) throw Error(data.error); setOperation({ label: "Loading your workspace…" }); const response=await fetch("/api/admin/content");if(!response.ok) throw Error("Could not load the studio.");setContent(await response.json());setPassword(""); }
     catch(e) {setMessage((e as Error).message);}finally{setOperation(null);}
   }
-  async function save(publish=false) {
+  async function save(publish?: PublishScope) {
     const input = content?.whatsappNumber?.trim() || "";
     const whatsappNumber = normalizeWhatsAppNumber(input);
     if (input && !whatsappNumber) {
@@ -73,8 +121,37 @@ export function StudioAdmin({ initial, pageSummaries }: { initial: StudioContent
     const socialProfiles = Object.fromEntries(socialPlatforms.map(({ key }) =>
       [key, content?.socialProfiles?.[key]?.trim() ?? ""]));
     setOperation({ label: publish ? "Publishing changes…" : "Saving draft…" });setMessage("");
-    try {const r=await fetch("/api/admin/content",{method:"PUT",headers:{"Content-Type":"application/json"},body:JSON.stringify({content:{...content,whatsappNumber,socialProfiles},publish})});const data=await r.json();if(!r.ok) throw Error(data.error);setContent(current=>current?{...current,whatsappNumber,socialProfiles}:current);setDirty(false);setMessage(publish?"Published. Your website is up to date.":"Draft saved. The live website is unchanged.");}
-    catch(e){setMessage((e as Error).message);}finally{setOperation(null);}
+    try {
+      const response = await fetch("/api/admin/content", { method: "PUT", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ content: { ...content, whatsappNumber, socialProfiles }, publish }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error);
+      setContent(current => current ? { ...current, whatsappNumber, socialProfiles } : current);
+      setDirty(false);
+      if (publish) refreshHistory(revision => revision + 1);
+      setMessage(publish === "all" ? "All changes published." : publish
+        ? `${publishOptions[publish]} published. Edits in other sections are saved in the draft.`
+        : "Draft saved. You can now preview or publish it.");
+      return true;
+    } catch (error) {
+      setMessage((error as Error).message);
+      return false;
+    } finally { setOperation(null); }
+  }
+
+  async function restore(version: StudioVersion) {
+    setOperation({ label: "Restoring the live website…" });
+    setMessage("");
+    try {
+      const response = await fetch("/api/admin/history", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ id: version.id }) });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error);
+      refreshHistory(revision => revision + 1);
+      setMessage("Version restored to the live website. Your draft is still available.");
+    } catch (error) {
+      setMessage((error as Error).message);
+    } finally { setOperation(null); }
   }
   async function upload(file: File, done: (src: string) => void, expectVideo = false) {
     const video = file.type === "video/mp4" || /\.mp4$/i.test(file.name);
@@ -211,9 +288,18 @@ export function StudioAdmin({ initial, pageSummaries }: { initial: StudioContent
     project.gallery?.forEach(photo => addAsset(photo.src, `Gallery for ${project.client}`));
   }
 
+  for (const story of studioStories(draft)) {
+    addAsset(story.cover?.src, `Cover for ${story.title}`);
+    addAsset(story.feature?.image, `Slideshow for ${story.title}`);
+  }
+  const team = studioTeam(draft);
+  addAsset(team.image, "Team page hero");
+  for (const role of team.roles) addAsset(role.image, `Team card for ${role.title}`);
+
   function changeSection(next: Section) {
     setSection(next);
     setSelected(null);
+    window.scrollTo({ top: 0, behavior: "instant" });
   }
 
   function moveProject(index: number, destination: number) {
@@ -306,11 +392,11 @@ export function StudioAdmin({ initial, pageSummaries }: { initial: StudioContent
       <aside className="admin-sidebar">
         <Link href="/" className="studio-wordmark"><StudioWordmark /></Link>
         <nav aria-label="Admin navigation">
-          {(["Overview", "Pages", "Projects", "Media library", "Contact settings"] as const).map(label =>
+          {navSections.map(label =>
             <button key={label} aria-current={section === label ? "page" : undefined} onClick={() => changeSection(label)}>{label}</button>)}
         </nav>
         <div className="admin-sidebar-foot">
-          <Link href="/" target="_blank" rel="noopener">View website</Link>
+          <Link href="/" target="_blank" rel="noopener">Open website</Link>
           <button type="button" onClick={() => {
             if (dirty) setConfirmation({
               title: "Sign out with unsaved changes?", details: "Changes you haven’t saved will be lost.",
@@ -326,11 +412,22 @@ export function StudioAdmin({ initial, pageSummaries }: { initial: StudioContent
           <div>
             <span className="admin-save-state">{dirty ? "Unsaved changes" : "Draft workspace"}</span>
             <button type="button" disabled={busy} onClick={() => void save()}>Save draft</button>
-            <button type="button" className="admin-primary" disabled={busy} onClick={() => setConfirmation({
-              title: "Publish changes?",
-              details: "This will update the live website with your current pages, projects and contact settings.",
-              action: "Publish changes", cancel: "Keep editing", run: () => void save(true),
-            })}>Publish changes</button>
+            <form action="/api/admin/preview" method="post" onSubmit={async event => {
+              if (!dirty) return;
+              event.preventDefault();
+              const form = event.currentTarget;
+              if (await save()) form.submit();
+            }}>
+              <button type="submit" disabled={busy}>{dirty ? "Save & preview" : "Preview draft"}</button>
+            </form>
+            <button type="button" className="admin-primary" disabled={busy} onClick={() => {
+              setPublishScope(defaultScope[section] ?? "all");
+              setConfirmation({
+                title: "Publish changes?",
+                details: "Choose what to update on the live website. All edits are saved in the draft.",
+                action: "Publish now", cancel: "Keep editing", chooseScope: true, run: scope => void save(scope),
+              });
+            }}>Publish changes</button>
           </div>
         </header>
         <div className="admin-content">
@@ -372,17 +469,40 @@ export function StudioAdmin({ initial, pageSummaries }: { initial: StudioContent
                 </aside>
               </div>
             </AdminListRow>
-            {pageSummaries.map(page => <AdminListRow key={page.href} title={page.title} description={page.description}
-              meta={page.href === "/work" ? `${visibleProjects.length} visible projects · Managed under Projects` : "Page overview"}
+            {pageSummaries.map(page => pageInDraft(page, draft)).map(page => <AdminListRow key={page.href} title={page.title} description={page.description}
+              meta={page.href === "/work" ? `${visibleProjects.length} visible projects · Managed under Projects` : pageEditors[page.href] ? `Editable under ${pageEditors[page.href]}` : "Page overview"}
               preview={page.href === "/work" ? visibleProjects[0]?.image : page.preview}>
               {page.preview && <AdminMediaPreview src={page.preview} alt={`${page.title} artwork`} />}
               <p>{page.href === "/work" ? draft.projectsTitle : page.details || page.description}</p>
               {page.href === "/work" && visibleProjects.length > 0 && <ul className="admin-list-facts">
                 {visibleProjects.map(project => <li key={project.slug}>{project.client}</li>)}
               </ul>}
-              <Link className="studio-pill" href={page.href} target="_blank" rel="noopener">View live page ↗</Link>
+              {pageEditors[page.href] && <button type="button" className="studio-pill" onClick={() => changeSection(pageEditors[page.href])}>Edit {page.title.toLowerCase()}</button>}
+              <Link className="studio-pill" href={page.href} target="_blank" rel="noopener">Open page ↗</Link>
             </AdminListRow>)}
           </ul>}
+
+          {catalogSections.some(item => item === section) &&
+            <StudioAdminCatalog key={section} section={section as CatalogSection} content={draft}
+              update={update} media={uploadField} remove={(title, run) => setConfirmation({
+                title: "Remove this item?", details: `“${title}” will be removed from the draft. Publish this section to update the website.`,
+                action: "Remove item", cancel: "Keep item", run,
+              })} />}
+
+          {section === "Version history" && <>
+            <p>Restore the website to how it looked before a publish or restore. Your draft stays available.</p>
+            {historyState === "loading" && <p role="status">Loading versions…</p>}
+            {historyState === "error" && <p role="status">Could not load versions. <button type="button" className="studio-pill" onClick={() => refreshHistory(value => value + 1)}>Retry</button></p>}
+            {historyState === "ready" && (versions.length ? <ul className="admin-list">
+              {versions.map(version => <AdminListRow key={version.id} title={new Date(version.savedAt).toLocaleString()}
+                meta={version.action === "restore" ? "Before a restore" : `Before publishing ${publishOptions[version.action].toLowerCase()}`}>
+                <button type="button" className="studio-pill" onClick={() => setConfirmation({
+                  title: "Restore this version?", details: "This replaces the live content across the website. Your draft stays available.",
+                  action: "Restore live website", cancel: "Keep current version", run: () => void restore(version),
+                })}>Restore this version</button>
+              </AdminListRow>)}
+            </ul> : <p>Versions will appear here after you publish changes.</p>)}
+          </>}
 
           {section === "Projects" && <>
             <div className="admin-section-title">
@@ -463,11 +583,16 @@ export function StudioAdmin({ initial, pageSummaries }: { initial: StudioContent
       {confirmation && <>
         <h2 id="admin-confirm-title">{confirmation.title}</h2>
         <p id="admin-confirm-details">{confirmation.details}</p>
+        {confirmation.chooseScope && <label className="admin-field">What to publish
+          <select value={publishScope} onChange={event => setPublishScope(event.target.value as PublishScope)}>
+            {Object.entries(publishOptions).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+          </select>
+        </label>}
         <div className="admin-confirm-actions">
           <button type="button" className="studio-pill" autoFocus onClick={() => confirmDialog.current?.close()}>{confirmation.cancel}</button>
           <button type="button" className="admin-primary" onClick={() => {
             confirmDialog.current?.close();
-            confirmation.run();
+            confirmation.run(publishScope);
           }}>{confirmation.action}</button>
         </div>
       </>}

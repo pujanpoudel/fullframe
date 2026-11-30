@@ -1,6 +1,7 @@
 import { site } from "@/content/site";
 import { contactEmail, contactReady, whatsappNumber } from "@/lib/contact-config";
-import { readContent } from "@/lib/cms/store";
+import { readSiteContent } from "@/lib/cms/site-content";
+import { studioPackages, studioServices } from "@/lib/cms/catalog";
 import { demoWhatsAppNumber } from "@/lib/whatsapp";
 import { ContactForm } from "./contact-form";
 import { Cta } from "./ui";
@@ -9,7 +10,8 @@ import { ContactEmail } from "./contact-email";
 export async function Contact() {
   const copy = site.contact;
   const email = contactEmail();
-  const whatsapp = whatsappNumber((await readContent()).whatsappNumber);
+  const content = await readSiteContent();
+  const whatsapp = whatsappNumber(content.whatsappNumber);
   return <section className="contact-section" id="contact" aria-labelledby="contact-title">
     <div className="container">
       <p className="mono section-label">{copy.label}</p>
@@ -21,7 +23,7 @@ export async function Contact() {
           {email && <ContactEmail email={email} />}
           {whatsapp !== demoWhatsAppNumber && <Cta href={`https://wa.me/${whatsapp}`} variant="outline" source="whatsapp">{copy.whatsapp}</Cta>}
         </div>
-        <ContactForm enabled={contactReady()} />
+        <ContactForm enabled={contactReady()} packages={studioPackages(content)} services={studioServices(content).map(({ slug, name }) => ({ slug, name }))} />
       </div>
     </div>
   </section>;

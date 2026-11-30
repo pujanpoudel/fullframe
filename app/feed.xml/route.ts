@@ -1,14 +1,17 @@
-import { blogCopy, posts } from "@/content/blog";
+import { blogCopy } from "@/content/blog";
 import { site } from "@/content/site";
 import { siteUrl } from "@/lib/seo";
 
-export const dynamic = "force-static";
+import { readPublishedContent } from "@/lib/cms/published-content";
+import { studioStories } from "@/lib/cms/catalog";
+
 
 function xml(value: string) {
   return value.replaceAll("&", "&amp;").replaceAll("<", "&lt;").replaceAll(">", "&gt;").replaceAll('"', "&quot;");
 }
 
-export function GET() {
+export async function GET() {
+  const posts = studioStories(await readPublishedContent());
   const blogUrl = new URL("/blog", siteUrl).href;
   const feedUrl = new URL("/feed.xml", siteUrl).href;
   const items = posts.map((post) => {

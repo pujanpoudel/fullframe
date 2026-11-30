@@ -5,8 +5,7 @@ import { StudioCaseShelf } from "./studio-case-shelf";
 import { StudioProgramList } from "./studio-program-list";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { useInView } from "framer-motion";
-import { services } from "@/content/site";
-import { featuredServices, featuredStories as stories, homepageCopy } from "@/content/studio-home";
+import { homepageCopy, type featuredStories, type featuredServices } from "@/content/studio-home";
 import type { Project, StudioContent } from "@/lib/cms/model";
 
 function useReducedMotion() {
@@ -107,8 +106,9 @@ function StudioReel({ src, poster }: { src: string; poster: string }) {
   </section>;
 }
 
-export function StudioStories({ directory = false, description = homepageCopy.storiesTitle }: { directory?: boolean; description?: string }) {
-  const [index, setIndex] = useState(0);
+export function StudioStories({ directory = false, description = homepageCopy.storiesTitle, stories }: { directory?: boolean; description?: string; stories: typeof featuredStories }) {
+  const [position, setIndex] = useState(0);
+  const index = Math.min(position, Math.max(0, stories.length - 1));
   const [paused, setPaused] = useState(false);
   const [storyLinkFocused, setStoryLinkFocused] = useState(false);
   const [documentVisible, setDocumentVisible] = useState(true);
@@ -134,7 +134,7 @@ export function StudioStories({ directory = false, description = homepageCopy.st
     return () => observer.disconnect();
   }, [directory]);
   const reduced = useReducedMotion();
-  const playing = inView && documentVisible && !paused && !storyLinkFocused && reduced === false;
+  const playing = stories.length > 1 && inView && documentVisible && !paused && !storyLinkFocused && reduced === false;
   function move(direction: number) {
     setIndex(current => (current + direction + stories.length) % stories.length);
   }
@@ -142,7 +142,8 @@ export function StudioStories({ directory = false, description = homepageCopy.st
     if (!playing) return;
     const timer = window.setTimeout(() => setIndex(current => (current + 1) % stories.length), 8000);
     return () => window.clearTimeout(timer);
-  }, [index, playing]);
+  }, [index, playing, stories.length]);
+  if (!stories.length) return directory ? null : <section className="studio-section"><SectionHead title="Stories" description={description} href="/blog" action="Read the stories" /></section>;
   const panel = <section ref={ref} className={directory ? "studio-stories studio-stories-feature" : "studio-stories"} aria-label="Featured stories"
     data-reveal={directory ? undefined : revealed} style={{
       "--story-surface": stories[index].background,
@@ -154,25 +155,25 @@ export function StudioStories({ directory = false, description = homepageCopy.st
       {stories.map((story, i) => <img key={story.slug} src={story.image} alt={story.alt}
         loading={directory && i === 0 ? "eager" : "lazy"} decoding="async"
         aria-hidden={index !== i} data-active={index === i} />)}
-      <div className="studio-story-hit-areas">
+      {stories.length > 1 && <div className="studio-story-hit-areas">
         <button aria-label="Previous story" onClick={() => move(-1)} />
         <button aria-label="Next story" onClick={() => move(1)} />
-      </div>
+      </div>}
       <Link key={index} className="studio-pill studio-story-link" href={`/blog/${stories[index].slug}`}
         onFocus={() => setStoryLinkFocused(true)} onBlur={() => setStoryLinkFocused(false)}>
         {stories[index].title}
       </Link>
     </div>
-    <div className="studio-story-nav" role="group" aria-label="Choose a story">
+    {stories.length > 1 && <div className="studio-story-nav" role="group" aria-label="Choose a story">
       {stories.map((story, i) => <button key={story.slug} aria-label={story.title} aria-pressed={index === i}
         onClick={() => setIndex(i)}><span className={index === i && playing ? "story-progress" : undefined} /></button>)}
       <button className="story-pause" onClick={() => setPaused(!paused)} aria-label={paused ? "Play slideshow" : "Pause slideshow"}>{paused ? "▶" : "Ⅱ"}</button>
-    </div>
+    </div>}
   </section>;
   return directory ? panel : <div className="studio-stories-backdrop" ref={backdrop}>{panel}</div>;
 }
 
-export function StudioHome({ content }: { content: StudioContent }) {
+export function StudioHome({ content, stories, programs, serviceCount }: { content: StudioContent; stories: typeof featuredStories; programs: typeof featuredServices; serviceCount: number }) {
   const caseSection = useRef<HTMLDivElement>(null);
   const [dark, setDark] = useState(false);
   useEffect(() => {
@@ -192,12 +193,12 @@ export function StudioHome({ content }: { content: StudioContent }) {
     <StudioReel src={content.reel} poster={content.reelPoster} />
     <section className="studio-section studio-programs">
       <SectionHead title="Services" description={content.programsTitle} href="/services" action="Explore services" />
-      <StudioProgramList programs={featuredServices} />
-      <Link className="studio-underlink" href="/services">All services ({services.length}) <span aria-hidden="true">→</span></Link>
+      <StudioProgramList programs={programs} />
+      <Link className="studio-underlink" href="/services">All services ({serviceCount}) <span aria-hidden="true">→</span></Link>
     </section>
     <div ref={caseSection}>
       <StudioCaseShelf projects={content.projects} description={content.projectsTitle} />
-      <StudioStories description={content.storiesTitle || homepageCopy.storiesTitle} />
+      <StudioStories stories={stories} description={content.storiesTitle || homepageCopy.storiesTitle} />
     </div>
   </main>;
 }

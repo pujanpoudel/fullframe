@@ -80,3 +80,8 @@ const details = {
 } satisfies Record<(typeof services)[number]["slug"], ServiceDetail>;
 
 export const servicePages = services.map((service) => ({ ...service, ...details[service.slug] }));
+
+export type StudioService = ServiceDetail & {
+  slug: string; name: string; outcome: string; details: readonly string[]; packages: readonly string[];
+  homeName?: string; homeDescription?: string;
+};

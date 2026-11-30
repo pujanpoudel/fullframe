@@ -53,7 +53,7 @@ export async function readR2Object(key: string, range?: string) {
   }
 }
 
-export async function writeR2Object(key: string, body: Uint8Array | string, contentType: string) {
+export async function writeR2Object(key: string, body: Uint8Array | string, contentType: string, previousETag?: string | null) {
   const storage = r2();
   if (!storage) return false;
   await storage.client.send(new PutObjectCommand({
@@ -61,6 +61,8 @@ export async function writeR2Object(key: string, body: Uint8Array | string, cont
     Key: `${storage.prefix}/${key}`,
     Body: body,
     ContentType: contentType,
+    IfMatch: previousETag ?? undefined,
+    IfNoneMatch: previousETag === null ? "*" : undefined,
   }));
   return true;
 }
@@ -82,10 +84,12 @@ export async function streamR2Video(key: string, body: Readable) {
   return true;
 }
 
-export async function listR2Media() {
+export const listR2Media = () => listR2Keys("media/");
+
+export async function listR2Keys(directory: string) {
   const storage = r2();
   if (!storage) return [];
-  const prefix = `${storage.prefix}/media/`;
+  const prefix = `${storage.prefix}/${directory}`;
   const keys: string[] = [];
   let continuationToken: string | undefined;
   do {

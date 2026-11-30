@@ -1,4 +1,4 @@
-import { cookies } from "next/headers";
+import { cookies, draftMode } from "next/headers";
 import { cookieName, createSession, equal, sameOrigin } from "@/lib/cms/auth";
 const attempts = new Map<string, { count: number; until: number }>();
 export async function POST(request: Request) {
@@ -20,5 +20,5 @@ export async function POST(request: Request) {
 }
 export async function DELETE(request: Request) {
   if (!sameOrigin(request)) return Response.json({error:"Invalid origin."},{status:403});
-  (await cookies()).delete(cookieName); return Response.json({ok:true});
+  (await cookies()).delete(cookieName); (await draftMode()).disable(); return Response.json({ok:true});
 }

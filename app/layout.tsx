@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import { Analytics } from "@/components/analytics";
-import { readContent } from "@/lib/cms/store";
+import { isDraftPreview, readSiteContent } from "@/lib/cms/site-content";
 import { StudioShell } from "@/components/studio-shell";
 import { footerSocialLinks } from "@/lib/social-links";
 import { site } from "@/content/site";
@@ -9,6 +9,7 @@ import { indexable, organization, serializeSchema, siteUrl } from "@/lib/seo";
 import "./globals.css";
 import "./studio.css";
 import "./studio-footer.css";
+import "./studio-cms.css";
 
 const graphik = localFont({ src: "./fonts/graphik-400.woff2", weight: "400", variable: "--studio-sans", display: "swap" });
 const portrait = localFont({ src: "./fonts/portrait-text-400.woff2", weight: "400", variable: "--studio-serif", display: "swap" });
@@ -26,10 +27,18 @@ export const metadata: Metadata = {
 };
 
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
-  const content = await readContent();
+  const [content, preview] = await Promise.all([readSiteContent(), isDraftPreview()]);
   return <html lang="en" className={`${syne.variable} ${inter.variable} ${mono.variable} ${graphik.variable} ${portrait.variable}`}>
     <body>
       <a className="skip-link" href="#main">{site.skip}</a>
+      {preview && <>
+        <meta name="robots" content="noindex, nofollow" />
+        <form className="studio-draft-banner" action="/api/admin/preview" method="post">
+          <span>Draft preview</span>
+          <button type="submit" name="mode" value="editor">Back to CMS</button>
+          <button type="submit" name="mode" value="exit">Exit preview</button>
+        </form>
+      </>}
       <StudioShell socials={footerSocialLinks(content.socialProfiles)}>{children}</StudioShell>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeSchema(organization) }} />
       <Analytics />

@@ -1,8 +1,8 @@
 export type Currency = "NPR" | "USD";
 export type Billing = "monthly" | "project";
 type Prices = Record<Currency, number> | null;
-type Scope = { prices: Prices; audience: string; includes: string[] };
-type Tier = { id: string; name: string; featured?: boolean } & Record<Billing, Scope>;
+export type Scope = { prices: Prices; audience: string; includes: string[] };
+export type Tier = { id: string; name: string; featured?: boolean } & Record<Billing, Scope>;
 
 export const packages: Tier[] = [
   {
