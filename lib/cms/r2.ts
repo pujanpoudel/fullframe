@@ -1,7 +1,8 @@
+import { getSignedUrl } from "@aws-sdk/s3-request-presigner";
 import { Upload } from "@aws-sdk/lib-storage";
 import type { Readable } from "node:stream";
 import {
-  GetObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client,
+  CopyObjectCommand, DeleteObjectCommand, GetObjectCommand, HeadObjectCommand, ListObjectsV2Command, PutObjectCommand, S3Client,
 } from "@aws-sdk/client-s3";
 
 let connection: { client: S3Client; bucket: string; prefix: string } | undefined;
@@ -27,6 +28,7 @@ function r2() {
     prefix,
     client: new S3Client({
       region: "auto",
+      requestChecksumCalculation: "WHEN_REQUIRED",
       endpoint: `https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
       credentials: { accessKeyId: R2_ACCESS_KEY_ID, secretAccessKey: R2_SECRET_ACCESS_KEY },
     }),
@@ -102,4 +104,52 @@ export async function listR2Keys(directory: string) {
     continuationToken = page.NextContinuationToken;
   } while (continuationToken);
   return keys;
+}
+
+export function hasR2Storage() {
+  return Boolean(r2());
+}
+
+export async function presignVideoUpload(key: string, bytes: number, expiresIn: number) {
+  const storage = r2();
+  if (!storage) return undefined;
+  return getSignedUrl(storage.client, new PutObjectCommand({
+    Bucket: storage.bucket,
+    Key: `${storage.prefix}/${key}`,
+    ContentType: "video/mp4",
+    ContentLength: bytes,
+    IfNoneMatch: "*",
+  }), {
+    expiresIn,
+    signableHeaders: new Set(["content-type", "content-length", "if-none-match"]),
+  });
+}
+
+export async function storedVideoSize(key: string) {
+  const storage = r2();
+  if (!storage) return undefined;
+  try {
+    const object = await storage.client.send(new HeadObjectCommand({
+      Bucket: storage.bucket, Key: `${storage.prefix}/${key}`,
+    }));
+    return object.ContentLength;
+  } catch (error) {
+    if (r2Status(error) === 404) return undefined;
+    throw error;
+  }
+}
+
+export async function finishVideoUpload(source: string, target: string, etag: string) {
+  const storage = r2();
+  if (!storage) throw new Error("R2 storage is unavailable.");
+  const key = `${storage.prefix}/${source}`;
+  const copySource = `${storage.bucket}/${key}`.split("/").map(encodeURIComponent).join("/");
+  await storage.client.send(new CopyObjectCommand({
+    Bucket: storage.bucket,
+    Key: `${storage.prefix}/${target}`,
+    CopySource: copySource,
+    CopySourceIfMatch: etag,
+  }));
+  await storage.client.send(new DeleteObjectCommand({ Bucket: storage.bucket, Key: key }))
+    .catch(() => console.error("Could not remove temporary video from R2."));
 }

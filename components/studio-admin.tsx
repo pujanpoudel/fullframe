@@ -4,6 +4,7 @@ import { StudioWordmark } from "./studio-wordmark";
 import { useEffect, useRef, useState } from "react";
 import { AdminListRow, AdminMediaPreview, type AdminPageSummary } from "./studio-admin-list";
 import { AdminLoading } from "./studio-admin-loading";
+import { uploadMedia } from "@/lib/cms/upload-client";
 import { MAX_PHOTO_BYTES, MAX_VIDEO_BYTES } from "@/lib/cms/upload-limits";
 import { demoWhatsAppNumber, normalizeWhatsAppNumber } from "@/lib/whatsapp";
 import { socialPlatforms, validSocialProfile } from "@/lib/social-links";
@@ -167,36 +168,12 @@ export function StudioAdmin({ initial, pageSummaries }: { initial: StudioContent
     setOperation({ label, progress: null });
     setMessage("");
     try {
-      const form = new FormData();
-      if (!video) form.set("file", file);
-      const src = await new Promise<string>((resolve, reject) => {
-        const request = new XMLHttpRequest();
-        request.open("POST", "/api/admin/upload");
-        request.responseType = "json";
-        if (video) request.setRequestHeader("Content-Type", "video/mp4");
-        request.upload.addEventListener("progress", event => {
-          if (event.lengthComputable && event.total > 0) {
-            setOperation({ label, progress: Math.min(100, Math.round(event.loaded / event.total * 100)) });
-          }
-        });
-        request.upload.addEventListener("load", () => setOperation({ label: "Processing file…" }));
-        request.addEventListener("load", () => {
-          const result = request.response;
-          if (request.status >= 200 && request.status < 300 && typeof result?.src === "string") {
-            resolve(result.src);
-            return;
-          }
-          const fallback = request.status === 413
-            ? "This host rejected the upload because the file is too large."
-            : "The upload failed. Try again.";
-          reject(new Error(result?.error || fallback));
-        });
-        request.addEventListener("error", () => reject(new Error("Connection interrupted. Try the upload again.")));
-        request.addEventListener("abort", () => reject(new Error("Upload stopped.")));
-        request.send(video ? file : form);
+      const source = await uploadMedia(file, video, {
+        progress: percent => setOperation({ label, progress: percent }),
+        processing: () => setOperation({ label: "Processing file…" }),
       });
-      setUploads(previous => [src, ...previous]);
-      done(src);
+      setUploads(previous => [source, ...previous]);
+      done(source);
       setMessage("Uploaded. Save your draft or publish to use it on the website.");
     } catch (error) {
       setMessage(error instanceof Error ? error.message : "The upload failed. Try again.");

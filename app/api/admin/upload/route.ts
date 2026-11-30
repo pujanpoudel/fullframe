@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { isAdmin, sameOrigin } from "@/lib/cms/auth";
 import { MAX_PHOTO_BYTES, MAX_VIDEO_BYTES } from "@/lib/cms/upload-limits";
+import { hasR2Storage } from "@/lib/cms/r2";
 import { listMedia, mediaExtension, saveMedia, saveVideo, VideoUploadError } from "@/lib/cms/media";
 
 async function uploadVideo(request: Request) {
@@ -27,6 +28,13 @@ async function uploadVideo(request: Request) {
 export async function POST(request: Request) {
   if (!sameOrigin(request) || !await isAdmin()) {
     return Response.json({ error: "Sign in required." }, { status: 401 });
+  }
+  if (process.env.VERCEL === "1") {
+    try {
+      if (!hasR2Storage()) throw new Error();
+    } catch {
+      return Response.json({ error: "R2 is not configured for this deployment. Set the production R2 environment variables and redeploy." }, { status: 503 });
+    }
   }
   if (request.headers.get("content-type") === "video/mp4") return uploadVideo(request);
   if (Number(request.headers.get("content-length")) > MAX_PHOTO_BYTES + 2 * 1024 * 1024) {

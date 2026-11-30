@@ -25,6 +25,10 @@ export function mediaExtension(bytes: Buffer) {
   return undefined;
 }
 
+export function isMp4Header(bytes: Buffer) {
+  return bytes.length >= 12 && mediaExtension(bytes) === "mp4" && bytes.toString("ascii", 8, 12) !== "qt  ";
+}
+
 export function mediaPath(file: string) {
   return path.join(dataDirectory, "media", file);
 }
@@ -63,7 +67,7 @@ async function* verifyVideo(body: ReadableStream<Uint8Array>, expectedSize?: num
     if (header) {
       header = Buffer.concat([header, chunk]);
       if (header.length < 12) continue;
-      if (mediaExtension(header) !== "mp4" || header.toString("ascii", 8, 12) === "qt  ") {
+      if (!isMp4Header(header)) {
         throw new VideoUploadError("Choose an MP4 video. Export MOV files to MP4 first.", 415);
       }
       yield header;
