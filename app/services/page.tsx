@@ -1,8 +1,6 @@
-import Link from "next/link";
-import { StudioProgramList } from "@/components/studio-program-list";
+import { StudioServicesPage } from "@/components/studio-services-page";
 import { servicePageCopy as copy } from "@/content/service-pages";
 import { pageMetadata } from "@/lib/seo";
-
 import { studioServices } from "@/lib/cms/catalog";
 import { readSiteContent } from "@/lib/cms/site-content";
 
@@ -11,9 +9,17 @@ export const metadata = pageMetadata({ title: "Services", description: copy.desc
 
 export default async function ServicesPage() {
   const servicePages = studioServices(await readSiteContent());
-  return <main id="main" className="studio-section studio-program-directory">
-    <div className="studio-section-head"><h1>Services</h1><p>{copy.description}</p></div>
-    <StudioProgramList programs={servicePages.map(({ slug, name, outcome }) => ({ slug, name, description: outcome }))} />
-    <div className="section-action"><Link className="studio-pill" href="/packages">Compare packages</Link></div>
-  </main>;
+  const programs = servicePages.map(({ slug, name, outcome }) => ({
+    slug,
+    name,
+    description: outcome,
+  }));
+
+  return (
+    <StudioServicesPage
+      description={copy.description}
+      programs={programs}
+      capabilitiesTitle={copy.directoryHeading}
+    />
+  );
 }

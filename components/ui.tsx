@@ -6,8 +6,10 @@ import Link from "next/link";
 import { track } from "@/lib/analytics";
 
 export function Arrow({ diagonal = false }: { diagonal?: boolean }) {
-  return <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
-    {diagonal ? <path d="M5 19 19 5M7 5h12v12" /> : <path d="M3 12h17m-7-7 7 7-7 7" />}
+  return <svg className="studio-arrow" aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6">
+    {diagonal
+      ? <><path d="M5 19 19 5" /><path d="M7 5h12v12" /></>
+      : <><path d="M3 12h17" /><path d="m13 5 7 7-7 7" /></>}
   </svg>;
 }
 

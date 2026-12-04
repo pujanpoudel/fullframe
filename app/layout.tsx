@@ -8,6 +8,7 @@ import { site } from "@/content/site";
 import { indexable, organization, serializeSchema, siteUrl } from "@/lib/seo";
 import "./globals.css";
 import "./studio.css";
+import "./collins-work.css";
 import "./studio-footer.css";
 import "./studio-cms.css";
 
@@ -26,9 +27,12 @@ export const metadata: Metadata = {
   twitter: { card: "summary_large_image" },
 };
 
-export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
+export default async function RootLayout({
+  children,
+  sheet,
+}: Readonly<{ children: React.ReactNode; sheet: React.ReactNode }>) {
   const [content, preview] = await Promise.all([readSiteContent(), isDraftPreview()]);
-  return <html lang="en" className={`${syne.variable} ${inter.variable} ${mono.variable} ${graphik.variable} ${portrait.variable}`}>
+  return <html lang="en" data-scroll-behavior="smooth" className={`${syne.variable} ${inter.variable} ${mono.variable} ${graphik.variable} ${portrait.variable}`}>
     <body>
       <a className="skip-link" href="#main">{site.skip}</a>
       {preview && <>
@@ -39,7 +43,7 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
           <button type="submit" name="mode" value="exit">Exit preview</button>
         </form>
       </>}
-      <StudioShell socials={footerSocialLinks(content.socialProfiles)}>{children}</StudioShell>
+      <StudioShell socials={footerSocialLinks(content.socialProfiles)} sheet={sheet}>{children}</StudioShell>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeSchema(organization) }} />
       <Analytics />
     </body>

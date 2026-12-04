@@ -53,7 +53,7 @@ export function validateContent(value: unknown): value is StudioContent {
 const text = (value: unknown, limit = 10000) => typeof value === "string" && value.length <= limit;
 const required = (value: unknown, limit = 200) => typeof value === "string" && value.trim().length > 0 && value.length <= limit;
 const validSlug = (value: unknown) => typeof value === "string" && value.length <= 100 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value);
-const image = (value: unknown) => typeof value === "string" && /^\/(?:work|media)\/[a-zA-Z0-9._-]+\.(?:jpe?g|png|webp|avif|gif)$/i.test(value);
+const image = (value: unknown) => typeof value === "string" && /^\/(?:work|media|blog)\/[a-zA-Z0-9._-]+\.(?:jpe?g|png|webp|avif|gif)$/i.test(value);
 const optionalImage = (value: unknown) => value === "" || image(value);
 const list = <T>(value: readonly T[], max: number, valid: (item: T) => boolean) =>
   Array.isArray(value) && value.length <= max && value.every(valid);

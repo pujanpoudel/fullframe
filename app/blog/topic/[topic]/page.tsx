@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ArticleArchive } from "@/components/blog-sections";
 import { topics, type Topic } from "@/content/blog";
@@ -14,17 +15,28 @@ function getTopic(value: string): Topic {
 
 export async function generateMetadata({ params }: Props) {
   const topic = getTopic((await params).topic);
-  return pageMetadata({ title: `${topics[topic]} articles`, description: `Read Fullframe Studio’s ${topics[topic].toLowerCase()} guides and checklists.`, path: `/blog/topic/${topic}` });
+  return pageMetadata({
+    title: `${topics[topic]} articles`,
+    description: `Read Fullframe Studio’s ${topics[topic].toLowerCase()} guides and checklists.`,
+    path: `/blog/topic/${topic}`,
+  });
 }
 
 export default async function TopicPage({ params }: Props) {
   const topic = getTopic((await params).topic);
   const name = topics[topic];
-  return <main id="main" className="studio-stories-page studio-stories-topic">
-    <header className="studio-stories-page-intro">
-      <a href="/blog">← Stories</a>
-      <h1>{name}</h1>
-    </header>
-    <ArticleArchive topic={topic} />
-  </main>;
+  return (
+    <main id="main" className="stories-index-page stories-topic-page">
+      <section className="stories-page-hero stories-topic-hero">
+        <Link href="/blog" className="stories-back-link">
+          ← Stories
+        </Link>
+        <hgroup className="stories-page-head">
+          <h1>Topic</h1>
+          <p>{name}</p>
+        </hgroup>
+      </section>
+      <ArticleArchive topic={topic} />
+    </main>
+  );
 }

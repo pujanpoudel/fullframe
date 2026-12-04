@@ -7,14 +7,25 @@ import { StudioWordmark } from "./studio-wordmark";
 import { studioNavigation } from "@/content/studio-home";
 import { AnalyticsPreferences } from "./analytics";
 
-export function StudioShell({ children, socials }: {
-  children: React.ReactNode; socials: { label: string; url: string }[];
+export function StudioShell({ children, sheet, socials }: {
+  children: React.ReactNode;
+  sheet?: React.ReactNode;
+  socials: { label: string; url: string }[];
 }) {
   const pathname = usePathname();
+  const isStoryDetail = pathname.startsWith("/blog/") && !pathname.startsWith("/blog/topic/");
+  const dark = pathname === "/work" || pathname === "/team";
+  const lastBasePath = useRef(isStoryDetail ? "/blog" : pathname);
+  if (!isStoryDetail) {
+    lastBasePath.current = pathname;
+  }
+  const routeKey = isStoryDetail ? lastBasePath.current : pathname;
   const menu = useRef<HTMLDialogElement>(null);
   const header = useRef<HTMLDivElement>(null);
   const footer = useRef<HTMLElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
+  const footerNav = studioNavigation.slice(0, 3);
+  const hasActiveFooterLink = footerNav.some(({ href }) => pathname === href || pathname.startsWith(`${href}/`));
   const standalone = pathname === "/admin" || pathname.startsWith("/admin/");
   useEffect(() => {
     const node = footer.current;
@@ -69,14 +80,35 @@ export function StudioShell({ children, socials }: {
   if (standalone) return <>{children}</>;
   function close() { menu.current?.close(); setMenuOpen(false); }
   return <>
-    <div className="studio-header-shell" ref={header} data-scrolled="false" data-hidden="false">
-      <header className="studio-header">
-        <Link className="studio-wordmark" href="/"><StudioWordmark /></Link>
-        <button aria-label="Open navigation" aria-expanded={menuOpen} aria-controls="studio-navigation"
-          onClick={() => { menu.current?.showModal(); setMenuOpen(true); }}>
-          <span className="menu-lines" aria-hidden="true" />
-        </button>
-      </header>
+    <div className="studio-stage">
+      <div className="studio-header-shell" ref={header} data-scrolled="false" data-hidden="false">
+        <header className="studio-header">
+          <Link className="studio-wordmark" href="/"><StudioWordmark inverse={dark} /></Link>
+          <button aria-label="Open navigation" aria-expanded={menuOpen} aria-controls="studio-navigation"
+            onClick={() => { menu.current?.showModal(); setMenuOpen(true); }}>
+            <span className="menu-lines" aria-hidden="true" />
+          </button>
+        </header>
+      </div>
+      <div className="studio-route" data-theme={dark ? "dark" : undefined} key={routeKey}>{children}</div>
+      <footer className="studio-footer" id="studio-contact" ref={footer}>
+        <div className="studio-footer-panel">
+          <div className="studio-footer-center">
+            <nav aria-label="Footer navigation" data-has-active={hasActiveFooterLink}>{footerNav.map(({ label, href }) =>
+              <Link key={href} href={href} aria-current={pathname === href || pathname.startsWith(`${href}/`) ? "page" : undefined}>{label}</Link>
+            )}</nav>
+            <div className="studio-footer-actions">
+              <Link className="studio-footer-primary" href="/packages">Start a project</Link>
+              <Link href="/team">Team</Link>
+            </div>
+          </div>
+          <div className="studio-footer-base">
+            <Link className="studio-footer-logo" href="/"><StudioWordmark inverse /></Link>
+            <div>{socials.map(({ label, url }) => <a key={label} href={url}>{label}</a>)}
+              <AnalyticsPreferences /></div>
+          </div>
+        </div>
+      </footer>
     </div>
     <dialog className="studio-menu" id="studio-navigation" ref={menu} onClose={close} aria-label="Navigation">
       <div className="studio-header">
@@ -91,22 +123,6 @@ export function StudioShell({ children, socials }: {
         <Link href="/team" onClick={close}>Team</Link>
       </div>
     </dialog>
-    <div className="studio-route" key={pathname}>{children}</div>
-    <footer className="studio-footer" id="studio-contact" ref={footer}>
-      <div className="studio-footer-panel">
-        <div className="studio-footer-center">
-          <nav aria-label="Footer navigation">{studioNavigation.slice(0, 3).map(({ label, href }) => <Link key={href} href={href}>{label}</Link>)}</nav>
-          <div className="studio-footer-actions">
-            <Link className="studio-footer-primary" href="/packages">Start a project</Link>
-            <Link href="/team">Team</Link>
-          </div>
-        </div>
-        <div className="studio-footer-base">
-          <Link className="studio-footer-logo" href="/"><StudioWordmark inverse /></Link>
-          <div>{socials.map(({ label, url }) => <a key={label} href={url}>{label}</a>)}
-            <AnalyticsPreferences /></div>
-        </div>
-      </div>
-    </footer>
+    {sheet}
   </>;
 }

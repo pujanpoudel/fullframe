@@ -3,10 +3,12 @@
 import Link from "next/link";
 import { StudioCaseShelf } from "./studio-case-shelf";
 import { StudioProgramList } from "./studio-program-list";
+import { Arrow } from "./ui";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { useInView } from "framer-motion";
+import { motion, useInView, useMotionValueEvent, useScroll, useTransform } from "framer-motion";
 import { homepageCopy, type featuredStories, type featuredServices } from "@/content/studio-home";
 import type { Project, StudioContent } from "@/lib/cms/model";
+import { CollinsHeroReel } from "./collins-hero-reel";
 
 function useReducedMotion() {
   const [reduced, setReduced] = useState(true);
@@ -60,80 +62,36 @@ export function StudioProjects({ projects }: { projects: Project[] }) {
   </>;
 }
 
-function StudioReel({ src, poster }: { src: string; poster: string }) {
-  const section = useRef<HTMLElement>(null);
-  const preview = useRef<HTMLVideoElement>(null);
-  const player = useRef<HTMLVideoElement>(null);
-  const dialog = useRef<HTMLDialogElement>(null);
-  const [open, setOpen] = useState(false);
-  const reduced = useReducedMotion();
-  const inView = useInView(section, { amount: 0.25 });
-  const nearViewport = useInView(section, { margin: "160px 0px", once: true });
-  useEffect(() => {
-    const video = preview.current;
-    if (!video) return;
-    function syncPlayback() {
-      if (src && inView && !open && reduced === false && document.visibilityState === "visible") {
-        void video!.play().catch(() => {});
-      } else video!.pause();
-    }
-    syncPlayback();
-    document.addEventListener("visibilitychange", syncPlayback);
-    return () => document.removeEventListener("visibilitychange", syncPlayback);
-  }, [src, inView, open, reduced]);
-  useEffect(() => {
-    if (!open) return;
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = previous; };
-  }, [open]);
-  function close() {
-    player.current?.pause();
-    setOpen(false);
-  }
-  return <section className="studio-reel" ref={section} aria-label="Studio reel">
-    <button className="studio-reel-preview"
-      aria-label="Play studio reel" disabled={!src}
-      onClick={() => { dialog.current?.showModal(); setOpen(true); player.current?.play().catch(() => {}); }}>
-      <video ref={preview} src={src || undefined} poster={poster} playsInline muted loop
-        preload={nearViewport && reduced === false ? "metadata" : "none"} aria-hidden="true" />
-    </button>
-    <dialog ref={dialog} className="studio-reel-dialog" aria-label="Studio reel" onClose={close}
-      onClick={event => { if (event.target === event.currentTarget) dialog.current?.close(); }}>
-      <button className="studio-circle" onClick={() => dialog.current?.close()} aria-label="Close reel">×</button>
-      <video ref={player} src={src || undefined} poster={poster} controls playsInline preload="none" />
-    </dialog>
-  </section>;
-}
-
 export function StudioStories({ directory = false, description = homepageCopy.storiesTitle, stories }: { directory?: boolean; description?: string; stories: typeof featuredStories }) {
   const [position, setIndex] = useState(0);
   const index = Math.min(position, Math.max(0, stories.length - 1));
   const [paused, setPaused] = useState(false);
   const [storyLinkFocused, setStoryLinkFocused] = useState(false);
   const [documentVisible, setDocumentVisible] = useState(true);
-  const [revealed, setRevealed] = useState(false);
   const ref = useRef<HTMLElement>(null);
   const backdrop = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { amount: 0.2 });
+  const reduced = useReducedMotion();
+  const { scrollYProgress } = useScroll({ target: backdrop, offset: ["start end", "center center"] });
+
+  useMotionValueEvent(scrollYProgress, "change", latest => {
+    if (directory || reduced || !backdrop.current) return;
+    backdrop.current.style.setProperty("--story-scroll", String(Math.min(1, Math.max(0, latest))));
+  });
+
+  useEffect(() => {
+    if (directory || !backdrop.current) return;
+    const value = reduced ? 1 : Math.min(1, Math.max(0, scrollYProgress.get()));
+    backdrop.current.style.setProperty("--story-scroll", String(value));
+  }, [directory, reduced, scrollYProgress]);
+
   useEffect(() => {
     const update = () => setDocumentVisible(document.visibilityState === "visible");
     update();
     document.addEventListener("visibilitychange", update);
     return () => document.removeEventListener("visibilitychange", update);
   }, []);
-  useEffect(() => {
-    const node = backdrop.current;
-    if (!node) return;
-    const observer = new IntersectionObserver(([entry]) => {
-      if (!entry.isIntersecting && entry.boundingClientRect.bottom > 0) return;
-      setRevealed(true);
-      observer.disconnect();
-    });
-    observer.observe(node);
-    return () => observer.disconnect();
-  }, [directory]);
-  const reduced = useReducedMotion();
+
   const playing = stories.length > 1 && inView && documentVisible && !paused && !storyLinkFocused && reduced === false;
   function move(direction: number) {
     setIndex(current => (current + direction + stories.length) % stories.length);
@@ -145,11 +103,17 @@ export function StudioStories({ directory = false, description = homepageCopy.st
   }, [index, playing, stories.length]);
   if (!stories.length) return directory ? null : <section className="studio-section"><SectionHead title="Stories" description={description} href="/blog" action="Read the stories" /></section>;
   const panel = <section ref={ref} className={directory ? "studio-stories studio-stories-feature" : "studio-stories"} aria-label="Featured stories"
-    data-reveal={directory ? undefined : revealed} style={{
+    style={{
       "--story-surface": stories[index].background,
     } as CSSProperties}>
     {!directory && <div className="studio-stories-copy">
       <SectionHead title="Stories" description={description} href="/blog" action="Read the stories" />
+    </div>}
+    {directory && <div className="studio-archive-feature-copy">
+      <p>Featured story</p>
+      <h2><Link href={`/blog/${stories[index].slug}`} onFocus={() => setStoryLinkFocused(true)} onBlur={() => setStoryLinkFocused(false)}>
+        {stories[index].title} <Arrow diagonal />
+      </Link></h2>
     </div>}
     <div className="studio-story-media">
       {stories.map((story, i) => <img key={story.slug} src={story.image} alt={story.alt}
@@ -157,25 +121,31 @@ export function StudioStories({ directory = false, description = homepageCopy.st
         aria-hidden={index !== i} data-active={index === i} />)}
       {stories.length > 1 && <div className="studio-story-hit-areas">
         <button aria-label="Previous story" onClick={() => move(-1)} />
+        <button aria-label={paused ? "Play slideshow" : "Pause slideshow"} aria-pressed={paused} onClick={() => setPaused(p => !p)} />
         <button aria-label="Next story" onClick={() => move(1)} />
       </div>}
-      <Link key={index} className="studio-pill studio-story-link" href={`/blog/${stories[index].slug}`}
+      {!directory && <Link key={index} className="studio-pill studio-story-link" href={`/blog/${stories[index].slug}`}
         onFocus={() => setStoryLinkFocused(true)} onBlur={() => setStoryLinkFocused(false)}>
-        {stories[index].title}
-      </Link>
+        <span>{stories[index].title}</span>
+        <Arrow />
+      </Link>}
     </div>
     {stories.length > 1 && <div className="studio-story-nav" role="group" aria-label="Choose a story">
       {stories.map((story, i) => <button key={story.slug} aria-label={story.title} aria-pressed={index === i}
-        onClick={() => setIndex(i)}><span className={index === i && playing ? "story-progress" : undefined} /></button>)}
-      <button className="story-pause" onClick={() => setPaused(!paused)} aria-label={paused ? "Play slideshow" : "Pause slideshow"}>{paused ? "▶" : "Ⅱ"}</button>
+        onClick={() => setIndex(i)}><span className={index === i ? "story-progress" : undefined} data-playing={playing} /></button>)}
     </div>}
   </section>;
   return directory ? panel : <div className="studio-stories-backdrop" ref={backdrop}>{panel}</div>;
 }
 
 export function StudioHome({ content, stories, programs, serviceCount }: { content: StudioContent; stories: typeof featuredStories; programs: typeof featuredServices; serviceCount: number }) {
+  const heroRef = useRef<HTMLElement>(null);
   const caseSection = useRef<HTMLDivElement>(null);
   const [dark, setDark] = useState(false);
+  const reduced = useReducedMotion();
+  const { scrollYProgress: heroScroll } = useScroll({ target: heroRef, offset: ["start start", "end start"] });
+  const introY = useTransform(heroScroll, [0, 0.7], [0, -64]);
+
   useEffect(() => {
     const node = caseSection.current;
     if (!node) return;
@@ -186,11 +156,13 @@ export function StudioHome({ content, stories, programs, serviceCount }: { conte
     return () => observer.disconnect();
   }, []);
   return <main id="main" className="studio-home" data-dark={dark}>
-    <section className="studio-hero">
+    <section className="studio-hero" ref={heroRef}>
       <h1>{content.headline}</h1>
-      <div className="studio-intro-scroll"><p className="studio-signature">{content.introduction}</p></div>
+      <motion.div className="studio-intro-scroll" style={reduced ? undefined : { y: introY }}>
+        <p className="studio-signature">{content.introduction}</p>
+      </motion.div>
     </section>
-    <StudioReel src={content.reel} poster={content.reelPoster} />
+    <CollinsHeroReel src={content.reel} poster={content.reelPoster} heroRef={heroRef} />
     <section className="studio-section studio-programs">
       <SectionHead title="Services" description={content.programsTitle} href="/services" action="Explore services" />
       <StudioProgramList programs={programs} />

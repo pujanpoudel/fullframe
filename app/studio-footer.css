@@ -10,7 +10,7 @@ html:has(.studio-footer[data-in-view]) > body {
   background-color: transparent;
 }
 
-body:has(.studio-footer[data-in-view]) > .studio-route {
+body:has(.studio-footer[data-in-view]) .studio-route {
   background-color: var(--bg);
 }
 
@@ -44,9 +44,11 @@ body:has(.studio-footer[data-in-view]) > .studio-route {
   letter-spacing: -.035em;
 }
 
-.studio-footer a { color: inherit; text-decoration: none; transition: opacity .2s ease; }
+.studio-footer a { color: inherit; text-decoration: none; transition: opacity .45s cubic-bezier(.215, .61, .355, 1); }
 .studio-footer a:is(:hover, :focus-visible) { opacity: .72; }
-.studio-footer-center nav:has(a:is(:hover, :focus-visible)) a:not(:hover, :focus-visible) { opacity: .5; }
+.studio-footer-center nav[data-has-active="true"] a:not([aria-current="page"]) { opacity: .32; }
+.studio-footer-center nav:has(a:is(:hover, :focus-visible)) a:not(:hover, :focus-visible) { opacity: .32; }
+.studio-footer-center nav[data-has-active="true"] a:is(:hover, :focus-visible),
 .studio-footer-center nav a:is(:hover, :focus-visible) { opacity: 1; }
 .studio-footer-actions,
 .studio-footer-base,
@@ -63,7 +65,10 @@ body:has(.studio-footer[data-in-view]) > .studio-route {
   border-radius: 99px;
   background: #fff;
   color: var(--studio-footer-dark);
+  transition: transform .8s cubic-bezier(.19, 1, .22, 1), opacity .2s ease;
 }
+.studio-footer-actions a.studio-footer-primary:is(:hover, :focus-visible) { opacity: 1; transform: scale(1.04); }
+.studio-footer-actions a.studio-footer-primary:active { transform: scale(.98); }
 .studio-footer-base {
   justify-content: space-between;
   justify-self: center;

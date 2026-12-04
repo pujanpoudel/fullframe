@@ -48,3 +48,16 @@ export function serviceHighlights(content: StudioContent) {
     description: service.homeDescription || service.outcome,
   }));
 }
+
+export function resolveStoryDetail(content: StudioContent, slug: string) {
+  const posts = studioStories(content);
+  const post = posts.find(item => item.slug === slug);
+  if (!post) return null;
+  const service = studioServices(content).find(item => item.slug === post.service);
+  const others = posts.filter(item => item.slug !== slug);
+  const related = [
+    ...others.filter(item => item.topic === post.topic),
+    ...others.filter(item => item.topic !== post.topic),
+  ].slice(0, 3);
+  return { post, service, related };
+}
