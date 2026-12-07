@@ -16,7 +16,7 @@ export default async function TeamPage() {
   return <main id="main" className="studio-team">
     <header className="studio-page-intro">
       <h1>{team.title}</h1>
-      <p>{team.subtitle}</p>
+      <p className="studio-page-deck">{team.subtitle}</p>
     </header>
     {team.image && <figure className="studio-team-hero-image">
       <Image src={team.image} alt={team.alt} fill sizes="(max-width: 1300px) 92vw, 1244px" preload />

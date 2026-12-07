@@ -1,7 +1,5 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512" role="img">
-  <title>Fullframe Studio favicon</title>
+<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">Fullframe Studio icon</title>
   <rect width="512" height="512" rx="112" fill="#0B0B0B"/>
-  <rect x="88" y="88" width="352" height="96" fill="#FFFFFF"/>
-  <rect x="88" y="208" width="248" height="96" fill="#FFFFFF"/>
-  <rect x="88" y="328" width="96" height="96" fill="#FFFFFF"/>
+  <path fill="#FFFFFF" d="M120 256L120 212C120 178 139 153 174 141L392 71L392 118C392 150 375 173 344 183ZM120 433L120 339C120 303 140 279 176 267L352 211L352 253C352 285 335 306 306 316L224 342C204 349 194 364 194 384L194 433Z"/>
 </svg>

@@ -17,7 +17,7 @@ function mapRange(val: number, inMin: number, inMax: number, outMin: number, out
 
 /**
  * COLLINS ModalSheet: native dialog sliding up from bottom while scaling down
- * and desaturating either `.studio-route` (level 1) or the parent `<dialog>` (level 2),
+ * and desaturating either `.studio-stage` (level 1) or the parent `<dialog>` (level 2),
  * with mobile swipe-to-dismiss.
  */
 export function CollinsModalSheet({
@@ -54,10 +54,9 @@ export function CollinsModalSheet({
   const bgOpenAnimRef = useRef<Animation | null>(null);
 
   const getBackgroundTargets = useCallback(() => {
-    const route = document.querySelector<HTMLElement>(".studio-route");
-    const header = document.querySelector<HTMLElement>(".studio-header-shell");
+    const stage = document.querySelector<HTMLElement>(".studio-stage");
     const root = document.documentElement;
-    return { route, header, root };
+    return { stage, root };
   }, []);
 
   const findParentDialog = useCallback(() => {
@@ -89,25 +88,21 @@ export function CollinsModalSheet({
       return;
     }
 
-    const { route, header, root } = getBackgroundTargets();
+    const { stage, root } = getBackgroundTargets();
     root.style.removeProperty("--color-html");
     root.style.removeProperty("background-color");
     root.style.overflow = "";
     root.style.overscrollBehavior = "";
     document.body.style.overflow = "";
     document.body.style.overscrollBehavior = "";
-    if (header) {
-      header.style.top = "";
-      header.style.transition = "";
-    }
-    if (route) {
-      route.style.transform = "";
-      route.style.transformOrigin = "";
-      route.style.clipPath = "";
-      route.style.filter = "";
-      route.style.opacity = "";
-      route.style.transition = "";
-      route.removeAttribute("inert");
+    if (stage) {
+      stage.style.transform = "";
+      stage.style.transformOrigin = "";
+      stage.style.clipPath = "";
+      stage.style.filter = "";
+      stage.style.opacity = "";
+      stage.style.transition = "";
+      stage.removeAttribute("inert");
     }
   }, [getBackgroundTargets, level]);
 
@@ -157,7 +152,7 @@ export function CollinsModalSheet({
       return;
     }
 
-    const { route, header, root } = getBackgroundTargets();
+    const { stage, root } = getBackgroundTargets();
     const y = window.scrollY;
     scrollYRef.current = y;
 
@@ -167,21 +162,18 @@ export function CollinsModalSheet({
     document.body.style.overscrollBehavior = "none";
     root.style.backgroundColor = "#2F2E2E";
 
-    if (route) {
-      route.setAttribute("inert", "true");
-      route.style.transformOrigin = `center ${y}px`;
-    }
-    if (header) {
-      header.style.top = `${y}px`;
+    if (stage) {
+      stage.setAttribute("inert", "true");
+      stage.style.transformOrigin = `center ${y}px`;
     }
 
     if (reduced) {
       dialog.style.transform = "translateY(0)";
-      if (route) {
-        route.style.clipPath = `inset(${y}px 0px calc(100% - ${y}px - 100lvh) 0px round 24px)`;
-        route.style.transform = "translateY(10px) scale(0.95)";
-        route.style.opacity = "0.4";
-        route.style.filter = "saturate(0.4)";
+      if (stage) {
+        stage.style.clipPath = `inset(${y}px 0px calc(100% - ${y}px - 100lvh) 0px round 24px)`;
+        stage.style.transform = "translateY(10px) scale(0.95)";
+        stage.style.opacity = "0.4";
+        stage.style.filter = "saturate(0.4)";
       }
       return;
     }
@@ -191,8 +183,8 @@ export function CollinsModalSheet({
       { duration: 450, easing: SWEEP_EASE, fill: "forwards" },
     );
 
-    if (route) {
-      bgOpenAnimRef.current = route.animate(
+    if (stage) {
+      bgOpenAnimRef.current = stage.animate(
         [
           {
             clipPath: `inset(${y}px 0px calc(100% - ${y}px - 100lvh) 0px round 0px)`,
@@ -225,13 +217,23 @@ export function CollinsModalSheet({
       return;
     }
 
+    const background = level > 1 ? parentDialogRef.current : getBackgroundTargets().stage;
+    const dialogStart = getComputedStyle(dialog).transform;
+    const backgroundStyles = background ? getComputedStyle(background) : null;
+    const backgroundStart = backgroundStyles ? {
+      clipPath: backgroundStyles.clipPath,
+      transform: backgroundStyles.transform,
+      opacity: backgroundStyles.opacity,
+      filter: backgroundStyles.filter,
+    } : null;
+
     dialogOpenAnimRef.current?.cancel();
     dialogOpenAnimRef.current = null;
     bgOpenAnimRef.current?.cancel();
     bgOpenAnimRef.current = null;
 
     const sheetAnim = dialog.animate(
-      [{ transform: dialog.style.transform || "translateY(0vh)" }, { transform: "translateY(100vh)" }],
+      [{ transform: dialogStart }, { transform: "translateY(100vh)" }],
       { duration: 450, easing: SWEEP_EASE, fill: "forwards" },
     );
 
@@ -243,19 +245,19 @@ export function CollinsModalSheet({
       bgAnim = parent?.animate(
         [
           {
-            transform: parent.style.transform || "translateY(-10px) scale(0.95)",
-            filter: parent.style.filter || "saturate(0.4) brightness(0.4)",
+            transform: backgroundStart?.transform ?? "translateY(-10px) scale(0.95)",
+            filter: backgroundStart?.filter ?? "saturate(0.4) brightness(0.4)",
           },
           { transform: targetTransform, filter: targetFilter },
         ],
         { duration: SHEET_DURATION, easing: SWEEP_EASE, fill: "forwards" },
       );
     } else {
-      const { route } = getBackgroundTargets();
+      const { stage } = getBackgroundTargets();
       const y = scrollYRef.current;
-      bgAnim = route?.animate(
+      bgAnim = stage?.animate(
         [
-          {
+          backgroundStart ?? {
             clipPath: `inset(${y}px 0px calc(100% - ${y}px - 100lvh) 0px round 24px)`,
             transform: "translateY(10px) scale(0.95)",
             opacity: 0.4,
@@ -348,16 +350,16 @@ export function CollinsModalSheet({
         return;
       }
 
-      const { route } = getBackgroundTargets();
-      if (route) {
+      const { stage } = getBackgroundTargets();
+      if (stage) {
         const y = scrollYRef.current;
         const radius = clamp(mapRange(delta, 0, window.innerHeight, 24, 0), 0, 24);
         const scale = clamp(mapRange(delta, 0, window.innerHeight, 0.95, 1), 0.95, 1);
         const ty = clamp(mapRange(delta, 0, window.innerHeight, 10, 0), 0, 10);
         const opacity = clamp(mapRange(delta, 0, window.innerHeight, 0.4, 1), 0.4, 1);
-        route.style.clipPath = `inset(${y}px 0px calc(100% - ${y}px - 100lvh) 0px round ${radius}px)`;
-        route.style.transform = `translateY(${ty}px) scale(${scale})`;
-        route.style.opacity = String(opacity);
+        stage.style.clipPath = `inset(${y}px 0px calc(100% - ${y}px - 100lvh) 0px round ${radius}px)`;
+        stage.style.transform = `translateY(${ty}px) scale(${scale})`;
+        stage.style.opacity = String(opacity);
       }
     }
 
@@ -382,11 +384,11 @@ export function CollinsModalSheet({
             { duration: 250, easing: SWEEP_EASE, fill: "forwards" },
           );
         } else {
-          const { route } = getBackgroundTargets();
+          const { stage } = getBackgroundTargets();
           const y = scrollYRef.current;
-          bgOpenAnimRef.current = route?.animate(
+          bgOpenAnimRef.current = stage?.animate(
             [
-              { transform: route.style.transform || "translateY(10px) scale(0.95)" },
+              { transform: stage.style.transform || "translateY(10px) scale(0.95)" },
               {
                 clipPath: `inset(${y}px 0px calc(100% - ${y}px - 100lvh) 0px round 24px)`,
                 transform: "translateY(10px) scale(0.95)",

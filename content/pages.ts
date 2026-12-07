@@ -4,19 +4,6 @@ export const pages = {
     title: "This page is out of frame.",
     description: "The link may have changed. Head back to the homepage or explore our services.",
   },
-  about: {
-    label: "About Fullframe",
-    title: "One studio. From brief to final cut.",
-    description: "Meet the Kathmandu studio behind the films, campaigns and websites.",
-    intro: "A website, a campaign and a social feed should feel like they came from the same brand. We work from a shared brief so your message stays coherent from first impression to enquiry.",
-    audienceTitle: "Who we work with",
-    audience: [
-      ["Local businesses", "Clarify your offer, improve local discovery and build an enquiry path that’s easy to manage."],
-      ["Startups and D2C brands", "Launch with a focused message, then use customer feedback and campaign data to decide what to build next."],
-      ["International teams", "Work remotely with a Kathmandu studio across planning, production, creative and site delivery."],
-    ],
-    stepsTitle: "How an engagement works",
-  },
   packages: {
     label: "Packages",
     title: "Choose a starting scope.",

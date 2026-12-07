@@ -67,7 +67,7 @@ export function BlogIndex({
               </div>
               <div className="stories-card-content">
                 <h3>
-                  <Link href={`/blog/${slug}`} draggable={false}>
+                  <Link href={`/blog/${slug}`} scroll={false} draggable={false}>
                     {title}
                   </Link>
                 </h3>

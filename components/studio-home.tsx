@@ -5,22 +5,11 @@ import { StudioCaseShelf } from "./studio-case-shelf";
 import { StudioProgramList } from "./studio-program-list";
 import { Arrow } from "./ui";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
-import { motion, useInView, useMotionValueEvent, useScroll, useTransform } from "framer-motion";
+import { motion, useInView, useMotionValueEvent, useScroll, useSpring, useTransform } from "framer-motion";
 import { homepageCopy, type featuredStories, type featuredServices } from "@/content/studio-home";
 import type { Project, StudioContent } from "@/lib/cms/model";
 import { CollinsHeroReel } from "./collins-hero-reel";
-
-function useReducedMotion() {
-  const [reduced, setReduced] = useState(true);
-  useEffect(() => {
-    const preference = matchMedia("(prefers-reduced-motion: reduce)");
-    const update = () => setReduced(preference.matches);
-    update();
-    preference.addEventListener("change", update);
-    return () => preference.removeEventListener("change", update);
-  }, []);
-  return reduced;
-}
+import { usePrefersReducedMotion } from "./collins-media";
 
 function SectionHead({title, description, href, action = "Explore"}: {
   title: string; description: string; href?: string; action?: string;
@@ -71,19 +60,20 @@ export function StudioStories({ directory = false, description = homepageCopy.st
   const ref = useRef<HTMLElement>(null);
   const backdrop = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { amount: 0.2 });
-  const reduced = useReducedMotion();
+  const reduced = usePrefersReducedMotion();
   const { scrollYProgress } = useScroll({ target: backdrop, offset: ["start end", "center center"] });
+  const smoothScroll = useSpring(scrollYProgress, { stiffness: 160, damping: 28, mass: 0.35 });
 
-  useMotionValueEvent(scrollYProgress, "change", latest => {
+  useMotionValueEvent(smoothScroll, "change", latest => {
     if (directory || reduced || !backdrop.current) return;
     backdrop.current.style.setProperty("--story-scroll", String(Math.min(1, Math.max(0, latest))));
   });
 
   useEffect(() => {
     if (directory || !backdrop.current) return;
-    const value = reduced ? 1 : Math.min(1, Math.max(0, scrollYProgress.get()));
+    const value = reduced ? 1 : Math.min(1, Math.max(0, smoothScroll.get()));
     backdrop.current.style.setProperty("--story-scroll", String(value));
-  }, [directory, reduced, scrollYProgress]);
+  }, [directory, reduced, smoothScroll]);
 
   useEffect(() => {
     const update = () => setDocumentVisible(document.visibilityState === "visible");
@@ -111,7 +101,7 @@ export function StudioStories({ directory = false, description = homepageCopy.st
     </div>}
     {directory && <div className="studio-archive-feature-copy">
       <p>Featured story</p>
-      <h2><Link href={`/blog/${stories[index].slug}`} onFocus={() => setStoryLinkFocused(true)} onBlur={() => setStoryLinkFocused(false)}>
+      <h2><Link href={`/blog/${stories[index].slug}`} scroll={false} onFocus={() => setStoryLinkFocused(true)} onBlur={() => setStoryLinkFocused(false)}>
         {stories[index].title} <Arrow diagonal />
       </Link></h2>
     </div>}
@@ -124,7 +114,7 @@ export function StudioStories({ directory = false, description = homepageCopy.st
         <button aria-label={paused ? "Play slideshow" : "Pause slideshow"} aria-pressed={paused} onClick={() => setPaused(p => !p)} />
         <button aria-label="Next story" onClick={() => move(1)} />
       </div>}
-      {!directory && <Link key={index} className="studio-pill studio-story-link" href={`/blog/${stories[index].slug}`}
+      {!directory && <Link key={index} className="studio-pill studio-story-link" href={`/blog/${stories[index].slug}`} scroll={false}
         onFocus={() => setStoryLinkFocused(true)} onBlur={() => setStoryLinkFocused(false)}>
         <span>{stories[index].title}</span>
         <Arrow />
@@ -142,19 +132,22 @@ export function StudioHome({ content, stories, programs, serviceCount }: { conte
   const heroRef = useRef<HTMLElement>(null);
   const caseSection = useRef<HTMLDivElement>(null);
   const [dark, setDark] = useState(false);
-  const reduced = useReducedMotion();
+  const reduced = usePrefersReducedMotion();
   const { scrollYProgress: heroScroll } = useScroll({ target: heroRef, offset: ["start start", "end start"] });
-  const introY = useTransform(heroScroll, [0, 0.7], [0, -64]);
+  const smoothHero = useSpring(heroScroll, { stiffness: 180, damping: 30, mass: 0.3 });
+  const introY = useTransform(smoothHero, [0, 0.7], [0, -64]);
 
   useEffect(() => {
-    const node = caseSection.current;
-    if (!node) return;
+    const section = caseSection.current;
+    if (!section) return;
+
     const observer = new IntersectionObserver(([entry]) => {
       setDark(entry.isIntersecting || entry.boundingClientRect.top < 0);
     }, { rootMargin: "0px 0px -50% 0px" });
-    observer.observe(node);
+    observer.observe(section);
     return () => observer.disconnect();
   }, []);
+
   return <main id="main" className="studio-home" data-dark={dark}>
     <section className="studio-hero" ref={heroRef}>
       <h1>{content.headline}</h1>

@@ -4,7 +4,7 @@ export const site = {
   location: "Kathmandu, Nepal",
   nav: [
     ["Services", "/services"], ["Projects", "/work"], ["Packages", "/packages"],
-    ["About", "/about"], ["Blog", "/blog"],
+    ["Team", "/team"], ["Blog", "/blog"],
   ],
   audit: "Book a free audit",
   skip: "Skip to content",

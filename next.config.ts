@@ -5,6 +5,7 @@ const config: NextConfig = {
   images: { formats: ["image/webp"] },
   async redirects() {
     return [
+      { source: "/about", destination: "/team", permanent: true },
       { source: "/start-a-project/:path*", destination: "/packages", permanent: true },
       { source: "/case-studies", destination: "/work", permanent: false },
       { source: "/case-studies/:slug", destination: "/work/:slug", permanent: false },

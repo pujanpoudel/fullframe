@@ -40,6 +40,7 @@ function StoryCardItem({
         <h3>
           <Link
             href={href}
+            scroll={story.contentType === "article" ? false : undefined}
             draggable={false}
             onClick={(e) => {
               if (wasMoved?.()) e.preventDefault();

@@ -104,7 +104,7 @@ function brandHtml(html) {
     '<script defer src="/_fullframe/brand.js"></script>';
   return html.replace("<title>COLLINS</title>", "<title>Fullframe Studio</title>")
     .replace(/ \| COLLINS<\/title>/, " | Fullframe Studio</title>")
-    .replace(/(<link[^>]*href=")(\/icons\/favicon[^"]+)"/g, '$1$2?v=fullframe-mark-ink"')
+    .replace(/(<link[^>]*href=")(\/icons\/favicon[^"]+)"/g, '$1$2?v=fullframe-ribbon-f"')
     .replace(/(<link[^>]*href=")(\/icons\/apple-touch-icon\.png|\/manifest\.json)"/g, '$1$2?v=fullframe-slab-f"')
     .replace("</head>", marker + "</head>");
 }

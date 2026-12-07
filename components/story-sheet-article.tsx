@@ -72,7 +72,7 @@ export function StorySheetArticle({
           <div>
             <dt>Studio</dt>
             <dd>
-              <Link href="/about">{post.author}</Link>
+              <Link href="/team">{post.author}</Link>
             </dd>
           </div>
           <div>
@@ -138,6 +138,7 @@ export function StorySheetArticle({
                 <Link
                   key={item.slug}
                   href={`/blog/${item.slug}`}
+                  scroll={false}
                   replace={replaceLinks}
                   className="story-sheet-related-item"
                 >

@@ -26,19 +26,20 @@ body:has(.studio-footer[data-in-view]) .studio-route {
   display: grid;
   grid-template-rows: 1fr auto;
   min-height: 100svh;
-  padding: clamp(3.5rem, 20vh, 12rem) 1.5rem clamp(2.5rem, 12vh, 8rem);
+  padding: var(--studio-section-padding) var(--studio-edge) clamp(2.5rem, 8vh, 5rem);
   box-sizing: border-box;
 }
 
 .studio-footer-center {
   display: grid;
-  align-content: start;
+  align-content: center;
   justify-items: center;
   gap: clamp(1.75rem, 5vh, 3.5rem);
 }
 
 .studio-footer-center nav {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: .22em;
   font: 400 clamp(3rem, 4.25vw, 5.75rem)/1.02 var(--studio-serif, var(--font-family-primary)), Georgia, serif;
   letter-spacing: -.035em;
@@ -72,7 +73,7 @@ body:has(.studio-footer[data-in-view]) .studio-route {
 .studio-footer-base {
   justify-content: space-between;
   justify-self: center;
-  width: min(100%, 62rem);
+  width: 100%;
   margin: clamp(3rem, 9vh, 7rem) 0 0;
   color: #d0cdc8;
   font-size: .875rem;

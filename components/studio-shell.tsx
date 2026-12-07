@@ -7,10 +7,10 @@ import { StudioWordmark } from "./studio-wordmark";
 import { studioNavigation } from "@/content/studio-home";
 import { AnalyticsPreferences } from "./analytics";
 
-export function StudioShell({ children, sheet, socials }: {
+export function StudioShell({ children, socials, featured }: {
   children: React.ReactNode;
-  sheet?: React.ReactNode;
   socials: { label: string; url: string }[];
+  featured: { slug: string; title: string; image: string; alt: string }[];
 }) {
   const pathname = usePathname();
   const isStoryDetail = pathname.startsWith("/blog/") && !pathname.startsWith("/blog/topic/");
@@ -20,13 +20,114 @@ export function StudioShell({ children, sheet, socials }: {
     lastBasePath.current = pathname;
   }
   const routeKey = isStoryDetail ? lastBasePath.current : pathname;
-  const menu = useRef<HTMLDialogElement>(null);
-  const header = useRef<HTMLDivElement>(null);
+  const stage = useRef<HTMLDivElement>(null);
+  const headerBackdrop = useRef<HTMLDivElement>(null);
   const footer = useRef<HTMLElement>(null);
+  const menuToggle = useRef<HTMLButtonElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const footerNav = studioNavigation.slice(0, 3);
-  const hasActiveFooterLink = footerNav.some(({ href }) => pathname === href || pathname.startsWith(`${href}/`));
+  const [headerHidden, setHeaderHidden] = useState(false);
+  const hasActiveFooterLink = studioNavigation.some(({ href }) => pathname === href || pathname.startsWith(`${href}/`));
   const standalone = pathname === "/admin" || pathname.startsWith("/admin/");
+
+  useEffect(() => {
+    setMenuOpen(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    setHeaderHidden(false);
+    if (standalone || menuOpen) return;
+    const root = document.documentElement;
+
+    const getScrollTop = () => Math.max(0, Math.min(
+      window.scrollY, document.documentElement.scrollHeight - window.innerHeight,
+    ));
+    let lastScrollTop = getScrollTop();
+    let distance = 0;
+    let frame = 0;
+
+    function updateHeader() {
+      frame = 0;
+      // Safari can report a negative page offset during the top bounce.
+      root.style.setProperty("--studio-header-pull", `${Math.min(0, window.scrollY)}px`);
+      const scrollTop = getScrollTop();
+      const delta = scrollTop - lastScrollTop;
+      lastScrollTop = scrollTop;
+      if (scrollTop <= 16) {
+        distance = 0;
+        setHeaderHidden(false);
+      } else if (delta) {
+        distance = Math.sign(delta) === Math.sign(distance) ? distance + delta : delta;
+        if (Math.abs(distance) >= 12) {
+          setHeaderHidden(distance > 0);
+          distance = 0;
+        }
+      }
+    }
+
+    function onScroll() {
+      if (!frame) frame = requestAnimationFrame(updateHeader);
+    }
+    window.addEventListener("scroll", onScroll, { passive: true });
+    return () => {
+      window.removeEventListener("scroll", onScroll);
+      cancelAnimationFrame(frame);
+      root.style.removeProperty("--studio-header-pull");
+    };
+  }, [menuOpen, pathname, standalone]);
+
+  useEffect(() => {
+    const page = stage.current;
+    const backdrop = headerBackdrop.current;
+    if (!page || !backdrop || menuOpen) return;
+
+    let frame = 0;
+    const updateBackground = () => {
+      frame = 0;
+      const width = page.clientWidth;
+      const hit = document.elementsFromPoint(2, backdrop.offsetHeight / 2).find(element => page.contains(element));
+      let surface = hit?.closest("section, main, footer, .collins-case-page, .collins-work-page");
+      while (surface && page.contains(surface)) {
+        // These page surfaces already share their live theme tokens with the navbar.
+        if (surface.matches(".studio-home, .studio-program-directory, .program-page")) break;
+        const bounds = surface.getBoundingClientRect();
+        if (bounds.width >= width - 1) {
+          const color = getComputedStyle(surface).backgroundColor;
+          if (color !== "rgba(0, 0, 0, 0)") {
+            backdrop.style.setProperty("--studio-header-surface", color);
+            return;
+          }
+        }
+        surface = surface.parentElement?.closest("section, main, footer, .collins-case-page, .collins-work-page") ?? null;
+      }
+      backdrop.style.removeProperty("--studio-header-surface");
+    };
+
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(updateBackground);
+    };
+    schedule();
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    return () => {
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+      cancelAnimationFrame(frame);
+      backdrop.style.removeProperty("--studio-header-surface");
+    };
+  }, [menuOpen, pathname]);
+
+  useEffect(() => {
+    if (!menuOpen) return;
+    function onKeyDown(event: KeyboardEvent) {
+      if (event.key === "Escape") {
+        setMenuOpen(false);
+        menuToggle.current?.focus();
+      }
+    }
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [menuOpen]);
+
   useEffect(() => {
     const node = footer.current;
     if (standalone || !node) return;
@@ -36,70 +137,41 @@ export function StudioShell({ children, sheet, socials }: {
     observer.observe(node);
     return () => observer.disconnect();
   }, [standalone]);
-  useEffect(() => {
-    const node = header.current;
-    if (standalone || !node) return;
-    let frame = 0;
-    let previous = Math.max(0, window.scrollY);
-    let distance = 0;
-    let scrolled = previous > 12;
-    let hidden = false;
-    node.dataset.scrolled = String(scrolled);
-    node.dataset.hidden = "false";
-    function update() {
-      frame = 0;
-      const top = Math.max(0, window.scrollY);
-      const delta = top - previous;
-      previous = top;
-      if (delta && Math.sign(delta) !== Math.sign(distance)) distance = 0;
-      distance += delta;
-      const nextScrolled = scrolled ? top > 6 : top > 12;
-      const nextHidden = top > 100 && (hidden ? distance > -12 : distance >= 18);
-      if (nextScrolled !== scrolled) node!.dataset.scrolled = String(scrolled = nextScrolled);
-      if (nextHidden !== hidden) {
-        node!.dataset.hidden = String(hidden = nextHidden);
-        distance = 0;
-      }
-    }
-    function schedule() {
-      if (!frame) frame = requestAnimationFrame(update);
-    }
-    window.addEventListener("scroll", schedule, { passive: true });
-    return () => {
-      window.removeEventListener("scroll", schedule);
-      cancelAnimationFrame(frame);
-    };
-  }, [standalone, pathname]);
-  useEffect(() => {
-    if (!menuOpen) return;
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => { document.body.style.overflow = previous; };
-  }, [menuOpen]);
 
   if (standalone) return <>{children}</>;
-  function close() { menu.current?.close(); setMenuOpen(false); }
+
   return <>
-    <div className="studio-stage">
-      <div className="studio-header-shell" ref={header} data-scrolled="false" data-hidden="false">
-        <header className="studio-header">
-          <Link className="studio-wordmark" href="/"><StudioWordmark inverse={dark} /></Link>
-          <button aria-label="Open navigation" aria-expanded={menuOpen} aria-controls="studio-navigation"
-            onClick={() => { menu.current?.showModal(); setMenuOpen(true); }}>
-            <span className="menu-lines" aria-hidden="true" />
-          </button>
-        </header>
-      </div>
+    <header className="studio-header" data-hidden={headerHidden && !menuOpen}>
+      <Link href="/" onClick={() => setMenuOpen(false)}><StudioWordmark inverse /></Link>
+      <button
+        type="button"
+        ref={menuToggle}
+        className="studio-menu-btn"
+        aria-label={menuOpen ? "Close navigation" : "Open navigation"}
+        aria-expanded={menuOpen}
+        aria-controls="studio-navigation"
+        onClick={() => setMenuOpen(open => !open)}
+      >
+        <svg viewBox="0 0 24 16" aria-hidden="true">
+          <path d="M2 4h20M2 12h20" className="studio-menu-bars" />
+          <path d="m5 1 14 14M19 1 5 15" className="studio-menu-cross" />
+        </svg>
+      </button>
+    </header>
+    <div ref={headerBackdrop} className="studio-header-backdrop" aria-hidden="true" />
+    <div ref={stage} className="studio-stage" inert={menuOpen}>
       <div className="studio-route" data-theme={dark ? "dark" : undefined} key={routeKey}>{children}</div>
+
       <footer className="studio-footer" id="studio-contact" ref={footer}>
         <div className="studio-footer-panel">
           <div className="studio-footer-center">
-            <nav aria-label="Footer navigation" data-has-active={hasActiveFooterLink}>{footerNav.map(({ label, href }) =>
+            <nav aria-label="Footer navigation" data-has-active={hasActiveFooterLink}>{studioNavigation.map(({ label, href }) =>
               <Link key={href} href={href} aria-current={pathname === href || pathname.startsWith(`${href}/`) ? "page" : undefined}>{label}</Link>
             )}</nav>
             <div className="studio-footer-actions">
               <Link className="studio-footer-primary" href="/packages">Start a project</Link>
               <Link href="/team">Team</Link>
+              <Link href="/contact">Contact</Link>
             </div>
           </div>
           <div className="studio-footer-base">
@@ -110,19 +182,47 @@ export function StudioShell({ children, sheet, socials }: {
         </div>
       </footer>
     </div>
-    <dialog className="studio-menu" id="studio-navigation" ref={menu} onClose={close} aria-label="Navigation">
-      <div className="studio-header">
-        <Link className="studio-wordmark" href="/" onClick={close}><StudioWordmark inverse /></Link>
-        <button onClick={close} aria-label="Close navigation">×</button>
+
+    <nav
+      id="studio-navigation"
+      className="studio-menu"
+      aria-label="Main navigation"
+      data-open={menuOpen}
+      inert={!menuOpen}
+    >
+      <div className="studio-menu-grid">
+        <div className="studio-menu-routes">
+          {studioNavigation.map(({ href, label }) => (
+            <Link href={href} key={href} onClick={() => setMenuOpen(false)}
+              aria-current={pathname === href || pathname.startsWith(`${href}/`) ? "page" : undefined}>
+              {label}
+            </Link>
+          ))}
+        </div>
+        {featured.length > 0 && (
+          <section className="studio-menu-stories" aria-labelledby="studio-menu-stories-title">
+            <h2 id="studio-menu-stories-title">Featured stories</h2>
+            {featured.map(({ slug, title, image, alt }) => (
+              <Link href={`/blog/${slug}`} scroll={false} key={slug} onClick={() => setMenuOpen(false)}>
+                <img src={image} alt={alt} loading="lazy" />
+                <span>{title}</span>
+              </Link>
+            ))}
+          </section>
+        )}
+        <footer className="studio-menu-footer" aria-label="Menu footer">
+          <div className="studio-menu-links">
+            <Link className="studio-pill" href="/packages" onClick={() => setMenuOpen(false)}>Start a project</Link>
+            <Link href="/team" onClick={() => setMenuOpen(false)}>Team</Link>
+            <Link href="/contact" onClick={() => setMenuOpen(false)}>Contact</Link>
+          </div>
+          {socials.length > 0 && (
+            <div className="studio-menu-links">
+              {socials.map(({ label, url }) => <a key={label} href={url}>{label}</a>)}
+            </div>
+          )}
+        </footer>
       </div>
-      <nav aria-label="Main navigation">{studioNavigation.map(({ label, href }) =>
-        <Link href={href} key={href} onClick={close} aria-current={pathname === href ? "page" : undefined}>{label}</Link>
-      )}</nav>
-      <div className="studio-menu-secondary">
-        <Link className="studio-pill" href="/packages" onClick={close}>Start a project</Link>
-        <Link href="/team" onClick={close}>Team</Link>
-      </div>
-    </dialog>
-    {sheet}
+    </nav>
   </>;
 }

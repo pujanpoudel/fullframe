@@ -11,7 +11,7 @@ Use Node.js 22 or newer. Run `pnpm install --frozen-lockfile`, then `pnpm dev`. 
 - /services and /services/[slug] for the directory and individual service scopes.
 - /work and /work/[slug] for the concept portfolio and case studies.
 - /packages for retainer and project scopes in NPR or USD, with a WhatsApp enquiry for each tier.
-- /about and /contact for the studio, engagement process and project enquiries.
+- /team and /contact for the studio team and project enquiries.
 - /team for the studio disciplines.
 - /blog, /blog/topic/[topic] and /blog/[slug] for articles, topic archives and search. /feed.xml is the RSS feed.
 - /privacy for a description of enquiry data and optional analytics.

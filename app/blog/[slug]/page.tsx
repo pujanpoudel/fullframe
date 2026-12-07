@@ -64,7 +64,7 @@ export default async function ArticlePage({ params }: Props) {
     headline: post.title,
     description: post.description,
     datePublished: post.published,
-    author: { "@type": "Organization", name: post.author, url: new URL("/about", siteUrl).href },
+    author: { "@type": "Organization", name: post.author, url: new URL("/team", siteUrl).href },
     publisher: { "@id": organizationId },
     ...(post.cover ? { image: [new URL(post.cover.src, siteUrl).href] } : {}),
   };

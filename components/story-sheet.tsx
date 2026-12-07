@@ -68,11 +68,7 @@ export function StorySheetModal({
     restoredRef.current = true;
 
     const stage = document.querySelector<HTMLElement>(".studio-stage");
-    const header = stage?.querySelector<HTMLElement>(".studio-header-shell");
 
-    if (header) {
-      header.style.top = "";
-    }
     if (stage) {
       stage.style.transform = "";
       stage.style.transformOrigin = "";
@@ -156,7 +152,6 @@ export function StorySheetModal({
     const safeTop = getSafeAreaTop();
     const targetY = Math.max(10, safeTop - 5);
     const stage = document.querySelector<HTMLElement>(".studio-stage");
-    const header = stage?.querySelector<HTMLElement>(".studio-header-shell");
 
     prevHtmlBgRef.current = document.documentElement.style.backgroundColor;
     prevBodyBgRef.current = document.body.style.backgroundColor;
@@ -176,9 +171,6 @@ export function StorySheetModal({
 
     if (stage) {
       stage.setAttribute("inert", "");
-      if (header) {
-        header.style.top = `${scrollY}px`;
-      }
       stage.style.transformOrigin = `center ${scrollY}px`;
     }
 
@@ -320,19 +312,25 @@ export function StorySheetModal({
       totalTravel = 0;
     };
 
-    const touchTimer = window.setTimeout(() => {
-      if (closingRef.current) return;
-      window.addEventListener("touchstart", onTouchStart, { passive: true });
-      window.addEventListener("touchmove", onTouchMove, { passive: false });
-      window.addEventListener("touchend", onTouchEnd, { passive: true });
-    }, 500);
+    const onTouchCancel = () => {
+      if (isTracking && deltaY > 0 && !closingRef.current) springBack();
+      isTracking = false;
+      deltaY = 0;
+      prevDeltaY = 0;
+      totalTravel = 0;
+    };
+
+    dialog.addEventListener("touchstart", onTouchStart, { passive: true });
+    dialog.addEventListener("touchmove", onTouchMove, { passive: false });
+    dialog.addEventListener("touchend", onTouchEnd, { passive: true });
+    dialog.addEventListener("touchcancel", onTouchCancel, { passive: true });
 
     return () => {
-      window.clearTimeout(touchTimer);
       dialog.removeEventListener("scroll", onScroll);
-      window.removeEventListener("touchstart", onTouchStart);
-      window.removeEventListener("touchmove", onTouchMove);
-      window.removeEventListener("touchend", onTouchEnd);
+      dialog.removeEventListener("touchstart", onTouchStart);
+      dialog.removeEventListener("touchmove", onTouchMove);
+      dialog.removeEventListener("touchend", onTouchEnd);
+      dialog.removeEventListener("touchcancel", onTouchCancel);
       restoreBackground();
     };
   }, [mounted, handleClose, restoreBackground]);
@@ -341,7 +339,7 @@ export function StorySheetModal({
     const dialog = dialogRef.current;
     if (!dialog) return;
     if (dialog.scrollTop > 0) {
-      dialog.scrollTo({ top: 0, behavior: prefersReducedMotion() ? "auto" : "smooth" });
+      dialog.scrollTop = 0;
     }
   }, [slug]);
 

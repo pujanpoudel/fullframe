@@ -13,7 +13,6 @@ const pageSummaries: AdminPageSummary[] = [
   { title: "Services", href: "/services", description: "The studio’s services and what each engagement includes.",
     preview: "/work/form.webp" },
   { title: "Stories", href: "/blog", description: blogCopy.description },
-  { title: "About", href: "/about", description: pages.about.description, details: pages.about.intro },
   { title: "Team", href: "/team", description: "An introduction to the studio and the disciplines behind the work." },
   { title: "Packages", href: "/packages", description: pages.packages.description },
   { title: "Contact", href: "/contact", description: pages.contact.description },

@@ -6,7 +6,7 @@ export function StudioWordmark({ inverse = false }: { inverse?: boolean }) {
       className="studio-logo-image"
       src={inverse ? "/wordmark-inverse.svg" : "/wordmark.svg"}
       width={215}
-      height={64}
+      height={43}
       alt="Fullframe Studio"
       unoptimized
     />

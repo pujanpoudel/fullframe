@@ -22,7 +22,7 @@ export function pageMetadata({ title, description, path, image, published, autho
   const shared = { title: `${title} | ${site.name}`, description, url: path, siteName: site.name,
     ...(image ? { images: [{ url: image.src, alt: image.alt }] } : { images: [{ url: "/opengraph-image", alt: site.name }] }) };
   return { title, description, alternates: { canonical: path },
-    openGraph: published ? { ...shared, type: "article", publishedTime: published, authors: author ? [new URL("/about", siteUrl).href] : undefined } : { ...shared, type: "website" },
+    openGraph: published ? { ...shared, type: "article", publishedTime: published, authors: author ? [new URL("/team", siteUrl).href] : undefined } : { ...shared, type: "website" },
     twitter: { card: "summary_large_image", title: shared.title, description, images: shared.images.map(({ url }) => url) },
   };
 }

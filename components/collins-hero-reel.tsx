@@ -10,7 +10,7 @@ import {
   type PointerEvent,
   type RefObject,
 } from "react";
-import { motion, useInView, useScroll, useTransform } from "framer-motion";
+import { motion, useInView, useScroll, useSpring, useTransform } from "framer-motion";
 import { CloseGlyphIcon, usePrefersReducedMotion } from "./collins-media";
 
 export interface CollinsPlayerHandle {
@@ -525,13 +525,14 @@ export function CollinsHeroReel({
   const nearViewport = useInView(section, { margin: "160px 0px", once: true });
 
   const { scrollYProgress } = useScroll({ target: heroRef, offset: ["start start", "end start"] });
+  const smoothProgress = useSpring(scrollYProgress, { stiffness: 180, damping: 30, mass: 0.3 });
   const clipPath = useTransform(
-    scrollYProgress,
+    smoothProgress,
     [0, 0.85],
     ["inset(0% 10% 15% 10% round 1rem)", "inset(0% 0% 0% 0% round 1rem)"],
   );
-  const wrapperY = useTransform(scrollYProgress, [0, 0.85], ["0svh", "10svh"]);
-  const videoScale = useTransform(scrollYProgress, [0, 0.85], [0.9, 1]);
+  const wrapperY = useTransform(smoothProgress, [0, 0.85], ["0svh", "10svh"]);
+  const videoScale = useTransform(smoothProgress, [0, 0.85], [0.9, 1]);
 
   useEffect(() => {
     const video = preview.current;

@@ -25,5 +25,4 @@ export const studioNavigation = [
   { href: "/work", label: "Case Studies" },
   { href: "/services", label: "Services" },
   { href: "/blog", label: "Stories" },
-  { href: "/about", label: "About" },
 ];

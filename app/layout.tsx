@@ -3,6 +3,7 @@ import localFont from "next/font/local";
 import { Analytics } from "@/components/analytics";
 import { isDraftPreview, readSiteContent } from "@/lib/cms/site-content";
 import { StudioShell } from "@/components/studio-shell";
+import { storyHighlights } from "@/lib/cms/catalog";
 import { footerSocialLinks } from "@/lib/social-links";
 import { site } from "@/content/site";
 import { indexable, organization, serializeSchema, siteUrl } from "@/lib/seo";
@@ -43,7 +44,8 @@ export default async function RootLayout({
           <button type="submit" name="mode" value="exit">Exit preview</button>
         </form>
       </>}
-      <StudioShell socials={footerSocialLinks(content.socialProfiles)} sheet={sheet}>{children}</StudioShell>
+      <StudioShell socials={footerSocialLinks(content.socialProfiles)} featured={storyHighlights(content).slice(0, 3)}>{children}</StudioShell>
+      {sheet}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeSchema(organization) }} />
       <Analytics />
     </body>

@@ -26,8 +26,18 @@ function ShelfCard({ project, index }: { project: Project; index: number }) {
 export function StudioCaseShelf({ projects, description }: { projects: Project[]; description: string }) {
   const shelf = useRef<HTMLDivElement>(null);
   const [entered, setEntered] = useState(false);
-  const drag = useRef<{ pointer: number; x: number; left: number; target: number; moved: boolean } | null>(null);
+  const drag = useRef<{
+    pointer: number;
+    x: number;
+    lastX: number;
+    lastT: number;
+    vx: number;
+    left: number;
+    target: number;
+    moved: boolean;
+  } | null>(null);
   const frame = useRef(0);
+  const momentumFrame = useRef(0);
   const suppressClick = useRef(false);
   const visible = projects.filter(project => project.published);
   const hasProjects = visible.length > 0;
@@ -67,7 +77,9 @@ export function StudioCaseShelf({ projects, description }: { projects: Project[]
       document.removeEventListener("visibilitychange", syncPlayback);
       videos.forEach(video => video.pause());
       cancelAnimationFrame(frame.current);
+      cancelAnimationFrame(momentumFrame.current);
       frame.current = 0;
+      momentumFrame.current = 0;
     };
   }, [hasProjects, projects]);
 
@@ -82,6 +94,11 @@ export function StudioCaseShelf({ projects, description }: { projects: Project[]
       element.setPointerCapture(event.pointerId);
       element.dataset.dragging = "true";
     }
+    const now = performance.now();
+    const dt = Math.max(1, now - state.lastT);
+    state.vx = ((state.lastX - event.clientX) / dt) * 16;
+    state.lastX = event.clientX;
+    state.lastT = now;
     state.target = state.left - delta;
     if (!frame.current) frame.current = requestAnimationFrame(() => {
       frame.current = 0;
@@ -97,8 +114,26 @@ export function StudioCaseShelf({ projects, description }: { projects: Project[]
     frame.current = 0;
     if (state.moved) element.scrollLeft = state.target;
     suppressClick.current = state.moved;
+    let velocity = Math.max(-45, Math.min(45, state.vx * 1.1));
     drag.current = null;
-    delete element.dataset.dragging;
+    if (state.moved && Math.abs(velocity) > 0.6) {
+      let prev = performance.now();
+      const glide = (now: number) => {
+        const dt = Math.min(32, Math.max(1, now - prev));
+        prev = now;
+        velocity *= Math.pow(0.92, dt / 16);
+        element.scrollLeft += velocity * (dt / 16);
+        if (Math.abs(velocity) > 0.35) {
+          momentumFrame.current = requestAnimationFrame(glide);
+        } else {
+          momentumFrame.current = 0;
+          delete element.dataset.dragging;
+        }
+      };
+      momentumFrame.current = requestAnimationFrame(glide);
+    } else {
+      delete element.dataset.dragging;
+    }
   }
 
   return <section className="studio-case-shelf" aria-labelledby="studio-case-heading">
@@ -109,9 +144,20 @@ export function StudioCaseShelf({ projects, description }: { projects: Project[]
     {hasProjects && <div className="studio-project-shelf" ref={shelf} data-entered={entered}
       onPointerDown={event => {
         if (event.pointerType === "mouse" && event.button === 0) {
+          cancelAnimationFrame(momentumFrame.current);
+          momentumFrame.current = 0;
           const left = event.currentTarget.scrollLeft;
           suppressClick.current = false;
-          drag.current = { pointer: event.pointerId, x: event.clientX, left, target: left, moved: false };
+          drag.current = {
+            pointer: event.pointerId,
+            x: event.clientX,
+            lastX: event.clientX,
+            lastT: performance.now(),
+            vx: 0,
+            left,
+            target: left,
+            moved: false,
+          };
         }
       }}
       onPointerMove={move}

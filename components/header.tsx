@@ -14,7 +14,7 @@ export function Header() {
     <header className="site-header">
       <div className="container header-inner">
         <Link className="wordmark" href="/" aria-label={site.name} onClick={() => setOpen(false)}>
-          <Image src="/wordmark.svg" alt="" width={132} height={39} unoptimized />
+          <Image src="/wordmark.svg" alt="" width={132} height={26} unoptimized />
         </Link>
         <button type="button" className="menu-toggle mono" aria-expanded={open} aria-controls="primary-nav" onClick={() => setOpen(!open)}>
           {open ? site.closeMenu : site.openMenu}<span aria-hidden="true">{open ? "−" : "+"}</span>

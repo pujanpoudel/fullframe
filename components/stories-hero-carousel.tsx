@@ -122,6 +122,7 @@ export function StoriesHeroCarousel({ stories }: { stories: HeroSlide[] }) {
           <Link
             key={stories[index].slug}
             href={`/blog/${stories[index].slug}`}
+            scroll={false}
             className="stories-translucent-pill"
             onFocus={() => setFocused(true)}
             onBlur={() => setFocused(false)}

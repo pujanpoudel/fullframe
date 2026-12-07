@@ -29,15 +29,10 @@
 
   function brandNavigation() {
     for (const nav of document.querySelectorAll("nav:not(.studio-footer nav)")) {
-      let mapped = 0;
       for (const [previous, href, label] of navigation) {
         const link = nav.querySelector(`a[href="${previous}"], a[data-fullframe-route="${href}"]`);
         if (!link) continue;
         routeLink(link, href, label);
-        mapped++;
-      }
-      if (mapped === navigation.length && !nav.querySelector('a[href="/about"]')) {
-        nav.append(newLink("/about", "About"));
       }
     }
     for (const button of document.querySelectorAll('button[href^="apply@"], button[href^="press@"]')) {

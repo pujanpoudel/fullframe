@@ -30,7 +30,7 @@
   --section-gap: 1.5rem;
   --gutter-width: 1rem;
   --columns: 4;
-  --grid-padding-min: 1.5rem;
+  --grid-padding-min: var(--studio-gutter);
   --max-width: 768px;
   --grid-padding: max(var(--grid-padding-min), calc((100vw - var(--max-width)) / 2));
   --column-width: ((100vw - (var(--grid-padding) * 2) - (var(--gutter-width) * (var(--columns) - 1))) / var(--columns));
@@ -64,7 +64,6 @@
     --section-padding: 4rem;
     --section-gap: 3rem;
     --columns: 8;
-    --grid-padding-min: 1rem;
     --max-width: 960px;
     --font-size-xl: 3.625rem;
     --font-size-primary: 2rem;
@@ -683,13 +682,12 @@
   display: flex;
   flex-direction: column;
   gap: 1.25rem;
-  padding: calc(11rem + env(safe-area-inset-top)) var(--grid-padding) var(--section-padding) var(--grid-padding);
+  padding: var(--studio-page-top) var(--grid-padding) var(--section-padding);
 }
 
 @media (min-width: 768px) {
   .collins-work-head {
     gap: 1.75rem;
-    padding-top: calc(14rem + env(safe-area-inset-top));
   }
 }
 
@@ -1084,17 +1082,11 @@
   display: flex;
   flex-direction: column;
   gap: 3.25rem;
-  padding-block: calc(11rem + env(safe-area-inset-top)) var(--section-padding);
+  padding-block: var(--studio-page-top) var(--section-padding);
 }
 
 @media (max-width: 767px) {
   .collins-case-study__head { padding-bottom: 0 !important; }
-}
-
-@media (min-width: 768px) {
-  .collins-case-study__head {
-    padding-top: calc(14rem + env(safe-area-inset-top));
-  }
 }
 
 .collins-hero__head {
@@ -1127,10 +1119,10 @@
 
 @media (min-width: 960px) {
   .collins-hero__head small {
-    grid-column: span 4;
+    grid-column: span 3;
   }
   .collins-hero__head .collins-head {
-    grid-column: span 6;
+    grid-column: span 7;
   }
 }
 
@@ -1469,11 +1461,10 @@
 
 /* Meta & Story Grid */
 .collins-meta-story-grid {
-  --min-padding: max(2rem, calc((100vw - var(--max-width)) / 2));
   display: grid;
   grid-template-columns: repeat(var(--columns), 1fr);
   column-gap: var(--gutter-width);
-  padding: 0 var(--min-padding);
+  padding-inline: var(--grid-padding);
 }
 
 @media (max-width: 767px) {
@@ -2425,14 +2416,13 @@
   font-feature-settings: "kern" on, "liga" on;
   text-align: left;
   padding-top: clamp(0rem, var(--margin), 2rem);
-  padding-bottom: 6rem;
+  padding-bottom: var(--studio-section-padding);
 }
 
 @media (min-width: 768px) {
   .collins-story-page__content {
     --max-width: 960px;
     --font-size-primary: 2rem;
-    padding-bottom: 12rem;
   }
 }
 
@@ -2445,7 +2435,7 @@
 
 .collins-story-page__content > * {
   margin: 0 auto;
-  max-width: min(100vw - 3rem, 490px);
+  max-width: var(--studio-reading-width);
 }
 
 .collins-story-page__cover {
@@ -2744,6 +2734,7 @@
   position: relative;
   width: 100%;
   aspect-ratio: 16 / 9;
+  will-change: clip-path, transform;
 }
 
 @media (max-width: 767px) {
@@ -2787,8 +2778,8 @@ dialog.collins-reel-dialog {
   overflow: visible;
   z-index: 40;
   transition:
-    opacity .4s ease-out,
-    transform .4s ease-out,
+    opacity .4s var(--studio-sweep),
+    transform .4s var(--studio-sweep),
     overlay allow-discrete .4s ease-out,
     display allow-discrete .4s ease-out;
 }
@@ -2801,7 +2792,7 @@ dialog.collins-reel-dialog::backdrop {
   transition:
     display allow-discrete .4s,
     overlay allow-discrete .4s,
-    opacity .4s;
+    opacity .4s var(--studio-sweep);
 }
 
 dialog.collins-reel-dialog:not([open]) {
@@ -2848,7 +2839,12 @@ dialog.collins-reel-dialog[open]::backdrop {
   top: .75rem;
   right: .75rem;
   z-index: 2;
+  background: transparent;
+  color: #fff;
 }
+
+.collins-reel-dialog__close::before { content: none; }
+.collins-reel-dialog__close:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
 
 @media (min-width: 768px) {
   .collins-reel-dialog__close {
