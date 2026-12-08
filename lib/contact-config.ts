@@ -5,9 +5,9 @@ export function contactEmail() {
 }
 
 export function whatsappNumber(published?: string) {
-  return normalizeWhatsAppNumber(published || "") ||
-    normalizeWhatsAppNumber(process.env.NEXT_PUBLIC_WHATSAPP_NUMBER || "") ||
-    demoWhatsAppNumber;
+  return [published, process.env.NEXT_PUBLIC_WHATSAPP_NUMBER]
+    .map(value => normalizeWhatsAppNumber(value ?? ""))
+    .find(number => number && number !== demoWhatsAppNumber) ?? "";
 }
 
 export function contactReady() {

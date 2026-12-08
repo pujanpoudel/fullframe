@@ -54,12 +54,13 @@ The blog is edited in source and published on rebuild. It does not require a CMS
 Copy `.env.example` to `.env.local` for local setup. Add the same values to your Vercel project's environments. Import this folder with the Next.js preset and set the root directory to this folder if it lives in a larger repository.
 
 - Set `NEXT_PUBLIC_SITE_URL` to the public HTTPS origin for canonical URLs and indexing. Vercel Preview is set to noindex.
-- Configure the three Resend variables in `.env.example`. The sender must use a verified domain. Each email includes a visitor reply-to address. Without delivery settings, the site shows an unavailable state for the form.
-- Configure the Upstash Redis URL and token for Vercel production. The API requires them in production so the five-requests-per-ten-minutes quota works across function instances. Local development can use an in-memory limiter. Separate Vercel environments have separate limits.
-- Set the public email in `CONTACT_PUBLIC_EMAIL` and the WhatsApp number in **Admin → Contact settings**. Save a draft to review or publish to update the tier links and contact page. An empty field uses `NEXT_PUBLIC_WHATSAPP_NUMBER` or the reserved demo number. Set footer profile URLs under **Contact settings → Social links**. Empty fields link to the corresponding platform’s homepage.
-- GA4 and Meta Pixel require their respective IDs and the visitor's opt-in. Visitors can reopen Analytics preferences from the footer. `lib/analytics.ts` handles CTA, package and successful enquiry events without sending contact fields to either vendor. Review the privacy notice and provider settings for your deployment before enabling tracking.
+- Set and publish the studio’s number in **Admin → Contact settings**. The Contact and Packages pages use it for WhatsApp and calls. If the CMS field is empty, the site uses `NEXT_PUBLIC_WHATSAPP_NUMBER`. Configure footer profiles under **Contact settings → Social links**.
+- The existing form API uses the Resend settings in `.env.example` and requires Upstash in Vercel production for rate limiting. The public Contact page uses WhatsApp and phone links.
+- GA4 and Meta Pixel require their respective IDs and the visitor's opt-in. Visitors can reopen Analytics preferences from the footer. The site tracks contact and package clicks without recording conversations or calls.
+- For GA4 reports in CMS Overview, [enable the Analytics Data API](https://developers.google.com/analytics/devguides/reporting/data/v1/quickstart) and add a Google Cloud service account as a Viewer on your GA4 property. Set the numeric `GA4_PROPERTY_ID`, `GA4_CLIENT_EMAIL`, and `GA4_PRIVATE_KEY` as server-only environment variables. A private key with literal `\n` escapes also works. Reporting reads existing data and is configured separately from visitor tracking.
+- Overview lists traffic sources and landing pages by sessions, with historical website form enquiries from `fullframe_enquiry_sent`. Match `NEXT_PUBLIC_GA_ID` to the web stream in the reporting property.
 - The prices, work and quotes are illustrative. Replace them with approved pricing, portfolio material and testimonials before going live.
-- Run a mobile Lighthouse audit on the deployed URL and test a real lead through Resend and Redis. Verify the analytics events if you enable either tracker.
+- Run a mobile Lighthouse audit on the deployed URL and verify the WhatsApp and call destinations.
 
 ## Research behind the site
 
@@ -76,7 +77,7 @@ The homepage and `/work` share `components/project-gallery.tsx`. Photo cards com
 
 ## Studio admin
 
-Open `/admin`. The local admin password is the `ADMIN_PASSWORD` value in `.env.local` (ignored by Git). Use a unique password of at least 16 characters. Sessions last eight hours, use HTTP-only same-site cookies, and use secure cookies over HTTPS. All admin writes require an authenticated session and a matching request origin. Login attempts are limited within the server process.
+Open `/admin`. Set `ADMIN_USERNAME` and `ADMIN_PASSWORD` in `.env.local`, which Git ignores. The username defaults to `pujan`. Use a unique password of at least 16 characters outside localhost development. Sessions last eight hours, use HTTP-only same-site cookies, and use secure cookies over HTTPS. All admin writes require an authenticated session and a matching request origin. Login attempts are limited within the server process.
 
 The dashboard edits homepage copy, the hero reel/poster, and projects (cover, gallery, film, services, story, results, visibility, and order). **Save draft** preserves your working copy without changing public pages. **Publish changes** updates the public homepage, project index, detail routes, and sitemap. Media uploads accept JPG, PNG, and WebP up to 50 MB and MP4 up to 500 MB. Uploaded media paths remain publicly accessible; use this library only for portfolio assets intended for publication.
 

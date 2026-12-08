@@ -1,6 +1,6 @@
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import path from "node:path";
-import { randomUUID } from "node:crypto";
+import { createHash, randomUUID } from "node:crypto";
 import { homepageCopy } from "@/content/studio-home";
 import { cases } from "@/content/work";
 import { readR2Object, writeR2Object } from "./r2";
@@ -28,9 +28,40 @@ export async function readContent(kind: "draft" | "published" = "published", inc
 export async function writeContent(content: StudioContent, kind: "draft" | "published") {
   if (kind === "published") content = { ...content, projects: content.projects.filter(project => project.published) };
   if (await writeR2Object(`content/${kind}.json`, JSON.stringify(content), "application/json")) return;
+  await writeLocalContent(content, kind);
+}
 
+async function writeLocalContent(content: StudioContent, kind: "draft" | "published") {
   await mkdir(dataDirectory, { recursive: true });
   const temporary = path.join(dataDirectory, `${kind}-${randomUUID()}.tmp`);
   await writeFile(temporary, JSON.stringify(content, null, 2), { mode: 0o600 });
   await rename(temporary, path.join(dataDirectory, `${kind}.json`));
+}
+
+function revisionOf(content: StudioContent) {
+  return createHash("sha256").update(JSON.stringify(content)).digest("hex");
+}
+
+export async function readWorkspace() {
+  const [draft, published] = await Promise.all([readContent("draft"), readContent("published")]);
+  return { draft, published, revision: revisionOf(draft) };
+}
+
+export class DraftConflict extends Error {}
+
+let pendingDraftWrite: Promise<unknown> = Promise.resolve();
+
+export function saveDraft(content: StudioContent, revision?: string) {
+  const result = pendingDraftWrite.then(async () => {
+    const remote = await readR2Object("content/draft.json");
+    const current = remote?.Body
+      ? JSON.parse(await remote.Body.transformToString()) as StudioContent
+      : await readContent("draft", false);
+    if (revision && revision !== revisionOf(current)) throw new DraftConflict();
+    const saved = await writeR2Object("content/draft.json", JSON.stringify(content), "application/json", remote?.ETag ?? null);
+    if (!saved) await writeLocalContent(content, "draft");
+    return revisionOf(content);
+  });
+  pendingDraftWrite = result.catch(() => {});
+  return result;
 }

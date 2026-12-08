@@ -1,5 +1,6 @@
 import { isAdmin, sameOrigin } from "@/lib/cms/auth";
 import { draftMode } from "next/headers";
+import { isPublishScope, previewPaths } from "@/lib/cms/sections";
 
 export async function POST(request: Request) {
   if (!sameOrigin(request) || !await isAdmin()) return new Response("Sign in required.", { status: 401 });
@@ -10,5 +11,6 @@ export async function POST(request: Request) {
     return new Response(null, { status: 303, headers: { Location: mode === "editor" ? "/admin" : "/" } });
   }
   (await draftMode()).enable();
-  return new Response(null, { status: 303, headers: { Location: "/", "X-Robots-Tag": "noindex, nofollow" } });
+  const scope = form.get("scope");
+  return new Response(null, { status: 303, headers: { Location: isPublishScope(scope) ? previewPaths[scope] : "/", "X-Robots-Tag": "noindex, nofollow" } });
 }

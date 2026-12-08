@@ -79,6 +79,11 @@ body:has(.studio-footer[data-in-view]) .studio-route {
   font-size: .875rem;
 }
 .studio-footer-logo img { display: block; width: 7.5rem; height: auto; }
+.studio-footer-base :is(a, button) {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+}
 
 @media (max-width: 650px) {
   .studio-footer-base, .studio-footer-base > div { justify-content: center; }

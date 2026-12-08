@@ -14,7 +14,7 @@ export type StudioVersion = { id: string; savedAt: string; action: PublishScope 
 // Serialize local publish and restore operations. R2 also checks the published
 // object's ETag so separate server instances cannot overwrite a newer publish.
 let pending: Promise<unknown> = Promise.resolve();
-function serialize(operation: () => Promise<void>) {
+function serialize<T>(operation: () => Promise<T>) {
   const result = pending.then(operation);
   pending = result.catch(() => {});
   return result;
@@ -51,7 +51,7 @@ async function commit(change: (current: StudioContent) => StudioContent, action:
   const next = change(current);
   const snapshot = JSON.stringify(current);
   const key = `${Date.now()}-${randomUUID()}-${action}.json`;
-  if (snapshot === JSON.stringify(next)) return;
+  if (snapshot === JSON.stringify(next)) return current;
   if (!await writeR2Object(directory + key, snapshot, "application/json")) {
     await mkdir(localHistory, { recursive: true });
     const temporary = path.join(localHistory, `${key}.tmp`);
@@ -61,6 +61,7 @@ async function commit(change: (current: StudioContent) => StudioContent, action:
   if (!await writeR2Object(publishedKey, JSON.stringify(next), "application/json", remote?.ETag ?? null)) {
     await writeContent(next, "published");
   }
+  return next;
 }
 
 export function publishDraft(draft: StudioContent, scope: PublishScope) {
@@ -81,6 +82,5 @@ export async function restoreVersion(id: string) {
     });
   if (!snapshot) return false;
   const version: StudioContent = JSON.parse(snapshot);
-  await serialize(() => commit(() => version, "restore"));
-  return true;
+  return serialize(() => commit(() => version, "restore"));
 }

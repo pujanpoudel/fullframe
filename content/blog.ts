@@ -15,7 +15,7 @@ export const blogCopy = {
   archive: "All stories",
   topic: "Browse by topic",
   search: "Search articles",
-  searchPlaceholder: "Try SEO, video or landing pages",
+  searchPlaceholder: "Search stories",
   empty: "No articles matched. Try a different search.",
   contents: "In this article",
   sources: "References",

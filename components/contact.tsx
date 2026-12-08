@@ -1,30 +1,42 @@
+import { pages } from "@/content/pages";
 import { site } from "@/content/site";
-import { contactEmail, contactReady, whatsappNumber } from "@/lib/contact-config";
+import { whatsappNumber } from "@/lib/contact-config";
 import { readSiteContent } from "@/lib/cms/site-content";
 import { studioPackages, studioServices } from "@/lib/cms/catalog";
-import { demoWhatsAppNumber } from "@/lib/whatsapp";
-import { ContactForm } from "./contact-form";
-import { Cta } from "./ui";
-import { ContactEmail } from "./contact-email";
+import { whatsappLink } from "@/lib/whatsapp";
+import { Arrow, Cta } from "./ui";
 
-export async function Contact() {
-  const copy = site.contact;
-  const email = contactEmail();
+export async function Contact({ enquiry }: { enquiry: Record<string, string | string[] | undefined> }) {
   const content = await readSiteContent();
-  const whatsapp = whatsappNumber(content.whatsappNumber);
-  return <section className="contact-section" id="contact" aria-labelledby="contact-title">
-    <div className="container">
-      <p className="mono section-label">{copy.label}</p>
-      <h2 id="contact-title" tabIndex={-1}>{copy.title}</h2>
-      <div className="contact-grid">
-        <div className="contact-intro">
-          <p>{copy.copy}</p>
-          <address>{site.location}</address>
-          {email && <ContactEmail email={email} />}
-          {whatsapp !== demoWhatsAppNumber && <Cta href={`https://wa.me/${whatsapp}`} variant="outline" source="whatsapp">{copy.whatsapp}</Cta>}
-        </div>
-        <ContactForm enabled={contactReady()} packages={studioPackages(content)} services={studioServices(content).map(({ slug, name }) => ({ slug, name }))} />
-      </div>
+  const number = whatsappNumber(content.whatsappNumber);
+  const tier = studioPackages(content).find(({ id }) => id === enquiry.package);
+  const service = studioServices(content).find(({ slug }) => slug === enquiry.service);
+  const billing = enquiry.billing === "monthly" || enquiry.billing === "project" ? enquiry.billing : undefined;
+  const currency = enquiry.currency === "NPR" || enquiry.currency === "USD" ? enquiry.currency : "";
+  const scope = tier && billing ? tier[billing] : undefined;
+  const price = scope?.prices && currency ? `${currency} ${scope.prices[currency].toLocaleString("en-US")}` : "";
+  const packageLabel = tier && [tier.name, billing && site.pricing[billing]].filter(Boolean).join(" · ");
+  const priceLabel = scope && (price ? `From ${price} ${billing === "monthly" ? "per month" : "per project"}` : scope.prices === null ? site.pricing.custom : "");
+  const message = [
+    "Hi Fullframe Studio! I’d like to discuss a project.",
+    packageLabel && `Package: ${packageLabel}`,
+    priceLabel && `Indicative price: ${priceLabel}`,
+    service && `Service: ${service.name}`,
+  ].filter(Boolean).join("\n");
+
+  return <main id="main" className="studio-contact-page">
+    <div id="contact">
+      <header className="studio-page-intro">
+        <h1>{pages.contact.label}</h1>
+        <p className="studio-page-deck">{pages.contact.title}</p>
+        {packageLabel && <p>{[packageLabel, priceLabel].filter(Boolean).join(" · ")}</p>}
+      </header>
+      {number ? <div className="studio-contact-actions">
+        <Cta href={whatsappLink(number, message)} variant="button" source="contact_whatsapp">
+          Message on WhatsApp <Arrow diagonal />
+        </Cta>
+        <Cta href={`tel:+${number}`} variant="outline" source="contact_call">Call us</Cta>
+      </div> : <p className="studio-contact-unavailable">WhatsApp and phone contact are currently unavailable.</p>}
     </div>
-  </section>;
+  </main>;
 }

@@ -22,14 +22,8 @@ export const pages = {
   },
   contact: {
     label: "Contact",
-    title: "Tell us what you want to make.",
-    description: "Have a launch in mind, a film to make or a website that needs a rethink? Tell us what you want to change.",
-    nextTitle: "What we’ll discuss",
-    steps: [
-      ["Your goals", "What you want to change and how you’ll know the work is helping."],
-      ["Your channels", "What you already have, including content, a website or active campaigns."],
-      ["A starting scope", "The first priorities, an indicative budget and the people involved."],
-    ],
+    title: "Let’s talk about your project.",
+    description: "Message Fullframe Studio on WhatsApp or call to discuss your project.",
   },
   privacy: {
     analytics: {
@@ -41,8 +35,8 @@ export const pages = {
     title: "How this site handles your information.",
     description: "How Fullframe Studio handles project enquiries, optional analytics and website preferences.",
     sections: [
-      ["Project enquiries", "When you submit the enquiry form, the details you enter go to Fullframe Studio by email through Resend. We use them to respond, assess the scope and follow up on your request. The form can use Upstash to limit repeated submissions using a short-lived, hashed network identifier."],
-      ["Website preferences", "We store your currency choice and optional analytics preference in your browser so the site remembers these settings."],
+      ["Project enquiries", "When you call or message Fullframe Studio on WhatsApp, we use the details you share to respond, assess the scope and follow up on your request."],
+      ["Website preferences", "We store your optional analytics preference in your browser so the site remembers it."],
       ["Optional measurement", "If configured, Google Analytics and Meta Pixel load after you allow analytics in this browser. These services can process usage data such as pages visited, actions and device information. The enquiry fields themselves are excluded from analytics events."],
       ["External links", "When you open an external link, including WhatsApp where available, the destination’s own terms and privacy practices apply."],
       ["Questions about your information", "Use the contact details shown on this site to ask about the information you shared with Fullframe Studio."],

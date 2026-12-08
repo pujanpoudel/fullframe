@@ -16,9 +16,9 @@ def call(path, method="GET", data=None, origin=True, raw=None, headers=None):
     except urllib.error.HTTPError as e: return e.code, e.read(), e.headers
 assert call("/api/admin/content")[0] == 401
 assert call("/api/admin/upload")[0] == 401
-assert call("/api/admin/session","POST",{"password":"bad"})[0] == 401
-assert call("/api/admin/session","POST",{"password":os.environ["ADMIN_TEST_PASSWORD"]},origin=False)[0] == 403
-assert call("/api/admin/session","POST",{"password":os.environ["ADMIN_TEST_PASSWORD"]})[0] == 200
+assert call("/api/admin/session","POST",{"username":os.environ.get("ADMIN_TEST_USERNAME","pujan"),"password":"bad"})[0] == 401
+assert call("/api/admin/session","POST",{"username":os.environ.get("ADMIN_TEST_USERNAME","pujan"),"password":os.environ["ADMIN_TEST_PASSWORD"]},origin=False)[0] == 403
+assert call("/api/admin/session","POST",{"username":os.environ.get("ADMIN_TEST_USERNAME","pujan"),"password":os.environ["ADMIN_TEST_PASSWORD"]})[0] == 200
 content=json.loads(call("/api/admin/content")[1])
 draft=copy.deepcopy(content); draft["headline"]="Integration draft headline"
 assert call("/api/admin/content","PUT",{"content":draft,"publish":False})[0] == 200

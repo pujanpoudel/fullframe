@@ -1,5 +1,6 @@
 import { notFound } from "next/navigation";
 import { BlogStoriesView } from "@/components/blog-stories-view";
+import { ArticleArchive } from "@/components/blog-sections";
 import { CollinsStorySheetArticle } from "@/components/collins-story-sheet-article";
 import { StorySheetModal } from "@/components/story-sheet";
 import { StorySheetArticle } from "@/components/story-sheet-article";
@@ -42,7 +43,7 @@ export default async function ArticlePage({ params }: Props) {
   if (collinsStory) {
     return (
       <>
-        <BlogStoriesView data={indexData} />
+        <BlogStoriesView data={indexData}><ArticleArchive /></BlogStoriesView>
         <StorySheetModal slug={slug} mode="standalone">
           <CollinsStorySheetArticle story={collinsStory} />
         </StorySheetModal>
@@ -71,7 +72,7 @@ export default async function ArticlePage({ params }: Props) {
 
   return (
     <>
-      <BlogStoriesView data={indexData} />
+      <BlogStoriesView data={indexData}><ArticleArchive /></BlogStoriesView>
       <StorySheetModal slug={slug} mode="standalone">
         <StorySheetArticle post={post} service={service} related={related} replaceLinks />
       </StorySheetModal>

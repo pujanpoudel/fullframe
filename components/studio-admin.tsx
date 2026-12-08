@@ -1,18 +1,20 @@
 "use client";
 import Link from "next/link";
 import { StudioWordmark } from "./studio-wordmark";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { AdminListRow, AdminMediaPreview, type AdminPageSummary } from "./studio-admin-list";
-import { AdminMediaUpload, type UploadResult } from "./studio-admin-upload";
+import { AdminMediaPicker, AdminMediaUpload, type MediaAsset, type MediaSelection, type UploadResult } from "./studio-admin-upload";
 import { AdminLoading } from "./studio-admin-loading";
+import { StudioAdminAnalytics } from "./studio-admin-analytics";
 import { uploadMedia } from "@/lib/cms/upload-client";
 import { MAX_PHOTO_BYTES, MAX_VIDEO_BYTES } from "@/lib/cms/upload-limits";
 import { demoWhatsAppNumber, normalizeWhatsAppNumber } from "@/lib/whatsapp";
 import { socialPlatforms, validSocialProfile } from "@/lib/social-links";
 import { catalogSections, StudioAdminCatalog, type CatalogSection } from "./studio-admin-catalog";
 import { studioPackages, studioServices, studioStories, studioTeam } from "@/lib/cms/catalog";
-import { publishOptions, type PublishScope } from "@/lib/cms/sections";
+import { pendingPublishSections, publishOptions, type PublishScope } from "@/lib/cms/sections";
 import type { StudioVersion } from "@/lib/cms/publishing";
+import type { readWorkspace } from "@/lib/cms/store";
 import type { Project, StudioContent } from "@/lib/cms/model";
 const navSections = ["Overview", "Pages", "Projects", ...catalogSections, "Media library", "Contact settings", "Version history"] as const;
 type Section = typeof navSections[number];
@@ -42,9 +44,14 @@ function pageInDraft(page: AdminPageSummary, draft: StudioContent): AdminPageSum
       return page;
   }
 }
-export function StudioAdmin({ initial, pageSummaries }: { initial: StudioContent | null; pageSummaries: AdminPageSummary[] }) {
-  const [content,setContent] = useState(initial);
+type Workspace = Awaited<ReturnType<typeof readWorkspace>>;
+
+export function StudioAdmin({ initial, pageSummaries }: { initial: Workspace | null; pageSummaries: AdminPageSummary[] }) {
+  const [workspace, setWorkspace] = useState(initial);
+  const [content,setContent] = useState(initial?.draft ?? null);
+  const pendingSections = useMemo(() => workspace ? pendingPublishSections(workspace.published, workspace.draft) : [], [workspace]);
   const [section,setSection] = useState<Section>("Overview");
+  const [search, setSearch] = useState("");
   const [selected,setSelected] = useState<number | null>(null);
   const [contactExpanded, setContactExpanded] = useState(false);
   const [socialExpanded, setSocialExpanded] = useState(false);
@@ -59,11 +66,13 @@ export function StudioAdmin({ initial, pageSummaries }: { initial: StudioContent
   useEffect(() => {
     if (confirmation) confirmDialog.current?.showModal();
   }, [confirmation]);
+  const [username, setUsername] = useState("");
   const [password,setPassword] = useState("");
   const [message,setMessage] = useState("");
   const [operation, setOperation] = useState<{ label: string; progress?: number | null } | null>(null);
   const busy = operation !== null;
   const [libraryStatus, setLibraryStatus] = useState<"loading" | "ready" | "error">("loading");
+  const [mediaSelection, setMediaSelection] = useState<MediaSelection | null>(null);
   const signedIn = content !== null;
   useEffect(() => {
     if (!signedIn || section !== "Version history") return;
@@ -98,10 +107,23 @@ export function StudioAdmin({ initial, pageSummaries }: { initial: StudioContent
   useEffect(() => { const warn = (e:BeforeUnloadEvent) => { if (dirty) e.preventDefault(); }; window.addEventListener("beforeunload",warn); return () => window.removeEventListener("beforeunload",warn); },[dirty]);
   async function login(e:React.FormEvent) {
     e.preventDefault();setOperation({ label: "Signing in…" });setMessage("");
-    try { const r=await fetch("/api/admin/session",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({password})});const data=await r.json();if(!r.ok) throw Error(data.error); setOperation({ label: "Loading your workspace…" }); const response=await fetch("/api/admin/content");if(!response.ok) throw Error("Could not load the studio.");setContent(await response.json());setPassword(""); }
+    try {
+      const session = await fetch("/api/admin/session", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: username.trim(), password }),
+      });
+      if (!session.ok) throw new Error((await session.json()).error);
+      setOperation({ label: "Loading your workspace…" });
+      const response = await fetch("/api/admin/content?workspace");
+      if (!response.ok) throw new Error("Could not load the studio.");
+      const loaded: Workspace = await response.json();
+      setWorkspace(loaded);
+      setContent(loaded.draft);
+      setPassword("");
+    }
     catch(e) {setMessage((e as Error).message);}finally{setOperation(null);}
   }
   async function save(publish?: PublishScope) {
+    if (!content || !workspace || busy) return false;
     const input = content?.whatsappNumber?.trim() || "";
     const whatsappNumber = normalizeWhatsAppNumber(input);
     if (input && !whatsappNumber) {
@@ -122,14 +144,18 @@ export function StudioAdmin({ initial, pageSummaries }: { initial: StudioContent
     }
     const socialProfiles = Object.fromEntries(socialPlatforms.map(({ key }) =>
       [key, content?.socialProfiles?.[key]?.trim() ?? ""]));
+    const nextDraft = { ...content, whatsappNumber, socialProfiles };
     setOperation({ label: publish ? "Publishing changes…" : "Saving draft…" });setMessage("");
     try {
       const response = await fetch("/api/admin/content", { method: "PUT", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ content: { ...content, whatsappNumber, socialProfiles }, publish }) });
+        body: JSON.stringify({ content: nextDraft, publish, revision: workspace.revision }) });
       const data = await response.json();
+      if (data.revision) {
+        setWorkspace({ draft: nextDraft, published: data.published ?? workspace.published, revision: data.revision });
+        setContent(nextDraft);
+        setDirty(false);
+      }
       if (!response.ok) throw new Error(data.error);
-      setContent(current => current ? { ...current, whatsappNumber, socialProfiles } : current);
-      setDirty(false);
       if (publish) refreshHistory(revision => revision + 1);
       setMessage(publish === "all" ? "All changes published." : publish
         ? `${publishOptions[publish]} published. Edits in other sections are saved in the draft.`
@@ -149,6 +175,7 @@ export function StudioAdmin({ initial, pageSummaries }: { initial: StudioContent
         body: JSON.stringify({ id: version.id }) });
       const data = await response.json();
       if (!response.ok) throw new Error(data.error);
+      setWorkspace(current => current ? { ...current, published: data.published } : current);
       refreshHistory(revision => revision + 1);
       setMessage("Version restored to the live website. Your draft is still available.");
     } catch (error) {
@@ -198,7 +225,8 @@ export function StudioAdmin({ initial, pageSummaries }: { initial: StudioContent
 
   function uploadField(label: string, value: string, onChange: (src: string) => void, video = false) {
     return <AdminMediaUpload label={label} value={value} onChange={onChange} video={video} disabled={busy}
-      onUpload={file => upload(file, onChange, video)} />;
+      onUpload={file => upload(file, onChange, video)}
+      onBrowse={() => setMediaSelection({ label, value, video, select: onChange })} />;
   }
 
   async function signOut() {
@@ -208,6 +236,7 @@ export function StudioAdmin({ initial, pageSummaries }: { initial: StudioContent
       const response = await fetch("/api/admin/session", { method: "DELETE" });
       if (!response.ok) throw new Error("Could not sign out. Try again.");
       setContent(null);
+      setWorkspace(null);
       setDirty(false);
       setUploads([]);
       setSelected(null);
@@ -226,8 +255,11 @@ export function StudioAdmin({ initial, pageSummaries }: { initial: StudioContent
       <form onSubmit={login}>
         <h1>Studio admin</h1>
         <p>Sign in to manage your studio’s website.</p>
+        <label>Username
+          <input name="username" autoComplete="username" autoCapitalize="none" required value={username} onChange={event => setUsername(event.target.value)} />
+        </label>
         <label>Admin password
-          <input type="password" autoComplete="current-password" required value={password} onChange={event => setPassword(event.target.value)} />
+          <input name="password" type="password" autoComplete="current-password" required value={password} onChange={event => setPassword(event.target.value)} />
         </label>
         <button className="admin-primary" disabled={busy}>Enter studio</button>
         <p role="status">{message}</p>
@@ -239,7 +271,7 @@ export function StudioAdmin({ initial, pageSummaries }: { initial: StudioContent
 
   const draft = content;
   const visibleProjects = draft.projects.filter(project => project.published);
-  const assets = new Map<string, { uses: Set<string>; poster?: string }>();
+  const assets = new Map<string, MediaAsset>();
   function addAsset(src: string | undefined, use?: string, poster?: string) {
     if (!src) return;
     const asset = assets.get(src) ?? { uses: new Set<string>() };
@@ -266,9 +298,16 @@ export function StudioAdmin({ initial, pageSummaries }: { initial: StudioContent
 
   function changeSection(next: Section) {
     setSection(next);
+    setSearch("");
     setSelected(null);
     window.scrollTo({ top: 0, behavior: "instant" });
   }
+
+  const searchTerm = search.trim().toLowerCase();
+  const matchingProjects = draft.projects.map((project, index) => ({ project, index })).filter(({ project }) =>
+    [project.client, project.slug, project.headline, ...project.services].some(value => value.toLowerCase().includes(searchTerm)));
+  const matchingAssets = [...assets].filter(([src, asset]) =>
+    [src, ...asset.uses].some(value => value.toLowerCase().includes(searchTerm)));
 
   function moveProject(index: number, destination: number) {
     const projects = [...draft.projects];
@@ -359,6 +398,12 @@ export function StudioAdmin({ initial, pageSummaries }: { initial: StudioContent
     <main id="main" className="admin-shell" inert={busy} aria-busy={busy}>
       <aside className="admin-sidebar">
         <Link href="/" className="studio-wordmark"><StudioWordmark /></Link>
+        <label className="admin-field admin-section-picker">
+          Workspace section
+          <select value={section} onChange={event => changeSection(event.target.value as Section)}>
+            {navSections.map(label => <option key={label}>{label}</option>)}
+          </select>
+        </label>
         <nav aria-label="Admin navigation">
           {navSections.map(label =>
             <button key={label} aria-current={section === label ? "page" : undefined} onClick={() => changeSection(label)}>{label}</button>)}
@@ -378,17 +423,29 @@ export function StudioAdmin({ initial, pageSummaries }: { initial: StudioContent
         <header className="admin-topbar">
           <span>Studio <span className="muted">/ {section}</span></span>
           <div>
-            <span className="admin-save-state">{dirty ? "Unsaved changes" : "Draft workspace"}</span>
-            <button type="button" disabled={busy} onClick={() => void save()}>Save draft</button>
+            <span className="admin-save-state" data-dirty={dirty}>
+              {dirty ? "Unsaved changes" : pendingSections.length ? "Saved · Unpublished changes" : "Up to date"}
+            </span>
+            {dirty && <button type="button" onClick={() => setConfirmation({
+              title: "Revert unsaved edits?", details: "This reloads the last saved draft.",
+              action: "Revert edits", cancel: "Keep editing", run: () => {
+                setContent(workspace?.draft ?? null);
+                setSelected(null);
+                setDirty(false);
+                setMessage("Last saved draft restored.");
+              },
+            })}>Revert edits</button>}
+            <button type="button" disabled={busy || !dirty} onClick={() => void save()}>Save draft</button>
             <form action="/api/admin/preview" method="post" onSubmit={async event => {
               if (!dirty) return;
               event.preventDefault();
               const form = event.currentTarget;
               if (await save()) form.submit();
             }}>
+              <input type="hidden" name="scope" value={defaultScope[section] ?? "all"} />
               <button type="submit" disabled={busy}>{dirty ? "Save & preview" : "Preview draft"}</button>
             </form>
-            <button type="button" className="admin-primary" disabled={busy} onClick={() => {
+            <button type="button" className="admin-primary" disabled={busy || (!dirty && !pendingSections.length)} onClick={() => {
               setPublishScope(defaultScope[section] ?? "all");
               setConfirmation({
                 title: "Publish changes?",
@@ -401,8 +458,12 @@ export function StudioAdmin({ initial, pageSummaries }: { initial: StudioContent
         <div className="admin-content">
           <div className="admin-page-heading"><h1>{section}</h1></div>
           <p className="admin-status" role="status">{message}</p>
+          {pendingSections.length > 0 && <p className="admin-publish-summary">
+            Saved draft awaiting publication · {pendingSections.map(scope => publishOptions[scope]).join(", ")}
+          </p>}
 
           {section === "Overview" && <>
+            <StudioAdminAnalytics />
             <div className="admin-stats">
               <div><span>Projects</span><strong>{draft.projects.length}</strong><small>In your workspace</small></div>
               <div><span>Visible projects</span><strong>{visibleProjects.length}</strong><small>Included when you publish</small></div>
@@ -476,6 +537,7 @@ export function StudioAdmin({ initial, pageSummaries }: { initial: StudioContent
             <div className="admin-section-title">
               <h2>{draft.projects.length} {draft.projects.length === 1 ? "project" : "projects"}</h2>
               <button className="admin-primary" onClick={() => {
+                setSearch("");
                 update("projects", [...draft.projects, {
                   slug: `new-project-${Date.now()}`, client: "Untitled project", headline: "", image: "/work/form.webp",
                   alt: "", services: [], challenge: "", solution: "", results: [], published: false,
@@ -483,7 +545,12 @@ export function StudioAdmin({ initial, pageSummaries }: { initial: StudioContent
                 setSelected(draft.projects.length);
               }}>Add project</button>
             </div>
-            {draft.projects.length ? <ul className="admin-list">{draft.projects.map(projectRow)}</ul> : <p>No projects yet.</p>}
+            {draft.projects.length > 0 && <label className="admin-field admin-list-search">Search projects
+              <input type="search" value={search} onChange={event => setSearch(event.target.value)} />
+            </label>}
+            {matchingProjects.length
+              ? <ul className="admin-list">{matchingProjects.map(({ project, index }) => projectRow(project, index))}</ul>
+              : <p>{searchTerm ? "No projects match your search." : "No projects yet."}</p>}
           </>}
 
           {section === "Media library" && <>
@@ -493,8 +560,12 @@ export function StudioAdmin({ initial, pageSummaries }: { initial: StudioContent
             </div>
             {libraryStatus === "loading" && <p role="status">Loading uploaded files…</p>}
             {libraryStatus === "error" && <p role="status">Uploaded files couldn’t be loaded. Reload to try again.</p>}
+            <label className="admin-field admin-list-search">Search media by filename or where it’s used
+              <input type="search" value={search} onChange={event => setSearch(event.target.value)} />
+            </label>
+            {searchTerm && matchingAssets.length === 0 && <p>No media match your search.</p>}
             <ul className="admin-list">
-              {[...assets].map(([src, { uses, poster }]) => {
+              {matchingAssets.map(([src, { uses, poster }]) => {
                 const name = src.split("/").pop() || src;
                 const video = /\.mp4$/i.test(src);
                 const references = [...uses];
@@ -516,14 +587,14 @@ export function StudioAdmin({ initial, pageSummaries }: { initial: StudioContent
           </>}
 
           {section === "Contact settings" && <ul className="admin-list">
-            <AdminListRow title="WhatsApp" meta="Project enquiries" description={draft.whatsappNumber || "Uses the configured default number"}
+            <AdminListRow title="WhatsApp and calls" meta="Project enquiries" description={draft.whatsappNumber || "Uses the configured default number"}
               expanded={contactExpanded} onToggle={setContactExpanded}>
               <label className="admin-field">WhatsApp number
                 <input type="tel" inputMode="tel" autoComplete="tel" maxLength={32}
                   placeholder={`+${demoWhatsAppNumber}`} value={draft.whatsappNumber ?? ""}
                   onChange={event => update("whatsappNumber", event.target.value)} />
               </label>
-              <p>Include the country code. Publish changes to update the tier buttons and contact page.</p>
+              <p>Include the country code. Publish changes to update the WhatsApp and call links on Contact and Packages.</p>
             </AdminListRow>
             <AdminListRow title="Social links" meta="Website footer" description="Instagram, TikTok and Facebook"
               expanded={socialExpanded} onToggle={setSocialExpanded}>
@@ -558,6 +629,8 @@ export function StudioAdmin({ initial, pageSummaries }: { initial: StudioContent
         </div>
       </>}
     </dialog>
+    {mediaSelection && <AdminMediaPicker assets={assets} selection={mediaSelection} status={libraryStatus}
+      onClose={() => setMediaSelection(null)} />}
     {loading}
   </>;
 }

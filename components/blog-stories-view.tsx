@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useCallback, useRef, useState, type PointerEvent } from "react";
+import { useCallback, useRef, useState, type PointerEvent, type ReactNode } from "react";
 import type {
   CollinsStoriesIndexData,
   CollinsStoryCard,
@@ -138,7 +138,7 @@ function StoryTagSection({ group }: { group: CollinsStoryTagGroup }) {
  * and 5 curated sections (Collaborations 3-col grid + Gatherings, Leadership Sojourns,
  * Treehaus, Reflections horizontal drag-carousels).
  */
-export function BlogStoriesView({ data }: { data: CollinsStoriesIndexData }) {
+export function BlogStoriesView({ data, children }: { data: CollinsStoriesIndexData; children?: ReactNode }) {
   const heroSlides: HeroSlide[] = data.latestStories
     .filter((s) => s.coverImage)
     .map((s) => ({
@@ -168,6 +168,7 @@ export function BlogStoriesView({ data }: { data: CollinsStoriesIndexData }) {
         </div>
       </section>
 
+      {children}
       {data.tags.map((group) => (
         <StoryTagSection key={group.id || group.title} group={group} />
       ))}

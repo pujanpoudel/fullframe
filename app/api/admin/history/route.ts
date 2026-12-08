@@ -16,9 +16,10 @@ export async function POST(request: Request) {
   const body = await request.json().catch(() => null);
   if (typeof body?.id !== "string") return Response.json({ error: "Choose a saved version." }, { status: 400 });
   try {
-    if (!await restoreVersion(body.id)) return Response.json({ error: "This version was not found." }, { status: 404 });
+    const published = await restoreVersion(body.id);
+    if (!published) return Response.json({ error: "This version was not found." }, { status: 404 });
     invalidatePublishedContent();
-    return Response.json({ ok: true });
+    return Response.json({ ok: true, published });
   } catch {
     return Response.json({ error: "Could not restore this version. Try again." }, { status: 500 });
   }

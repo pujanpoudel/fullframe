@@ -3,7 +3,7 @@
 import { useEffect, useState, type FormEvent } from "react";
 import type { Tier } from "@/content/packages";
 import { site } from "@/content/site";
-import { track } from "@/lib/analytics";
+import { successfulEnquiryEvent, track } from "@/lib/analytics";
 import { Arrow } from "./ui";
 
 const copy = site.contact;
@@ -60,7 +60,9 @@ export function ContactForm({ enabled, packages, services }: { enabled: boolean;
         body: JSON.stringify({ ...Object.fromEntries(data), interests: data.getAll("interests") }),
       });
       if (response.ok) {
-        track("form_submit", { source: "contact", package: selection.package });
+        if (!String(data.get("website") ?? "").trim()) {
+          track(successfulEnquiryEvent, { package: selection.package });
+        }
         form.reset();
         setInterests([]);
         clear();

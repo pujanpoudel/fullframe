@@ -53,7 +53,25 @@
 .admin-sidebar { overflow-y: auto; }
 .admin-sidebar-foot { padding-top: 1rem; }
 .admin-topbar > div { flex-wrap: wrap; }
-.pricing-card[data-featured] { border-color: #211710; }
+.admin-topbar button { min-height: 44px; }
+.admin-topbar .admin-save-state {
+  display: inline-flex;
+  padding: .35rem .6rem;
+  border-radius: .35rem;
+  background: #e6eee4;
+  color: #24482f;
+  font-size: .8rem;
+}
+.admin-topbar .admin-save-state[data-dirty=true] { background: #f7e9d3; color: #67451d; }
+.admin-publish-summary { margin-block: -1rem 1.5rem; color: #62574f; font-size: .875rem; }
+.admin-list-search { max-width: 30rem; margin-bottom: 1.25rem; }
+.admin-section-picker { display: none; }
+@media (max-width: 700px) {
+  .admin-sidebar nav { display: none; }
+  .admin-section-picker { display: grid; margin: 1rem 0 0; }
+  .admin-sidebar-foot { margin-top: .5rem; }
+  .admin-topbar > div { width: 100%; margin-left: 0; }
+}
 html:has(.admin-shell, .admin-login) {
   scroll-behavior: auto;
   scroll-padding-top: 0;
@@ -85,3 +103,102 @@ html:has(.admin-shell, .admin-login) {
   color: #752520;
   background: #f8e5e1;
 }
+
+.admin-confirm.admin-media-picker {
+  width: min(48rem, calc(100% - 2rem));
+  max-height: calc(100dvh - 2rem);
+  overflow: auto;
+}
+.admin-media-picker header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .65rem;
+  margin-bottom: 1rem;
+}
+.admin-media-picker-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(min(100%, 9rem), 1fr));
+  gap: .75rem;
+  list-style: none;
+  padding: 0;
+}
+.admin-media-picker-grid button {
+  display: grid;
+  align-content: start;
+  gap: .4rem;
+  width: 100%;
+  height: 100%;
+  padding: .45rem;
+  border: 1px solid #ded9d2;
+  border-radius: .45rem;
+  text-align: left;
+  font-size: .82rem;
+  overflow-wrap: anywhere;
+}
+.admin-media-picker-grid button:hover { border-color: #765340; }
+.admin-media-picker-thumb {
+  display: grid;
+  place-items: center;
+  overflow: hidden;
+  width: 100%;
+  aspect-ratio: 4 / 3;
+  border-radius: .25rem;
+  background: #f4f1ec;
+}
+.admin-media-picker-thumb img { width: 100%; height: 100%; object-fit: cover; }
+
+.admin-analytics {
+  display: grid;
+  gap: 1.25rem;
+  padding: clamp(1rem, 3vw, 1.75rem);
+  margin-block: 0 1.5rem;
+  border: 1px solid #ded9d2;
+  border-radius: .65rem;
+  background: #fffefa;
+}
+.admin-analytics-heading, .admin-analytics-error {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: .75rem 1.5rem;
+}
+.admin-analytics-heading h2 { font-size: clamp(1.5rem, 3vw, 2rem); }
+.admin-analytics-heading .admin-field { margin: 0; }
+.admin-analytics-metrics {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 8rem), 1fr));
+  gap: .6rem;
+}
+.admin-analytics-metrics > div {
+  padding: clamp(.55rem, 2vw, 1rem);
+  border-radius: .45rem;
+  background: #f4f1ec;
+}
+.admin-analytics-metrics dt, .admin-analytics-note { color: #62574f; font-size: .8rem; }
+.admin-analytics-metrics dd { font-size: clamp(1.1rem, 3vw, 1.75rem); font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.admin-analytics-chart h3, .admin-analytics-pages caption { font: 500 1rem/1.4 var(--studio-sans), sans-serif; }
+.admin-analytics-chart ol {
+  display: flex;
+  gap: clamp(1px, .3vw, 4px);
+  height: 7rem;
+  margin-top: .5rem;
+  border-bottom: 1px solid #ded9d2;
+}
+.admin-analytics-chart li { display: flex; align-items: flex-end; flex: 1; min-width: 0; }
+.admin-analytics-chart li > span[aria-hidden] { width: 100%; background: #765340; border-radius: .2rem .2rem 0 0; }
+.admin-analytics-chart > div { display: flex; justify-content: space-between; font-size: .75rem; color: #62574f; }
+.admin-analytics-breakdowns {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 18rem), 1fr));
+  align-items: start;
+  gap: 1.25rem 1.75rem;
+}
+.admin-analytics-breakdowns:empty { display: none; }
+.admin-analytics-pages { width: 100%; border-collapse: collapse; text-align: left; font-size: .875rem; }
+.admin-analytics-pages caption { text-align: left; padding-bottom: .25rem; }
+.admin-analytics-pages :is(th, td) { padding: .45rem 0; border-bottom: 1px solid #ded9d2; overflow-wrap: anywhere; }
+.admin-analytics-pages :is(th, td):last-child { text-align: right; padding-left: 1rem; }
+.admin-analytics-pages tbody th { font-weight: 400; }

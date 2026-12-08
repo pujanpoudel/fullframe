@@ -1,4 +1,5 @@
 import { BlogStoriesView } from "@/components/blog-stories-view";
+import { ArticleArchive } from "@/components/blog-sections";
 import { readCollinsStoriesIndex } from "@/content/stories/collins-server";
 import { pageMetadata } from "@/lib/seo";
 
@@ -14,5 +15,5 @@ export const metadata = {
 
 export default async function BlogPage() {
   const data = await readCollinsStoriesIndex();
-  return <BlogStoriesView data={data} />;
+  return <BlogStoriesView data={data}><ArticleArchive /></BlogStoriesView>;
 }

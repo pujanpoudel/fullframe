@@ -31,3 +31,15 @@ export function mergePublished(live: StudioContent, draft: StudioContent, scope:
   const patch = Object.fromEntries(sectionFields[scope].map(key => [key, draft[key]]));
   return { ...live, ...patch };
 }
+
+export function pendingPublishSections(live: StudioContent, draft: StudioContent) {
+  const visibleDraft = { ...draft, projects: draft.projects.filter(project => project.published) };
+  return (Object.keys(sectionFields) as (keyof typeof sectionFields)[]).filter(scope =>
+    sectionFields[scope].some(key => JSON.stringify(live[key]) !== JSON.stringify(visibleDraft[key])),
+  );
+}
+
+export const previewPaths = {
+  all: "/", home: "/", projects: "/work", stories: "/blog", team: "/team",
+  services: "/services", packages: "/packages", contact: "/contact",
+} satisfies Record<PublishScope, string>;

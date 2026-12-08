@@ -1,76 +1,82 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import Link from "next/link";
+import { useState } from "react";
 import type { Tier, Billing, Currency } from "@/content/packages";
 import { site } from "@/content/site";
 import { track } from "@/lib/analytics";
-import { demoWhatsAppNumber } from "@/lib/whatsapp";
+import { whatsappLink } from "@/lib/whatsapp";
 import { Arrow } from "./ui";
 
 const pricing = site.pricing;
+const billingOptions = [["monthly", pricing.monthly], ["project", pricing.project]] as const;
+const currencies = ["NPR", "USD"] as const;
 
 export function Pricing({ whatsapp, packages }: { whatsapp: string; packages: Tier[] }) {
   const [currency, setCurrency] = useState<Currency>("NPR");
   const [billing, setBilling] = useState<Billing>("monthly");
-  const [requirements, setRequirements] = useState("");
   const engagement = billing === "monthly" ? pricing.monthly : pricing.project;
 
-  useEffect(() => {
-    try {
-      const saved = localStorage.getItem("fullframe-currency");
-      if (saved === "NPR" || saved === "USD") setCurrency(saved);
-    } catch { /* Storage is optional. */ }
-  }, []);
-
-  function changeCurrency(value: Currency) {
-    setCurrency(value);
-    try { localStorage.setItem("fullframe-currency", value); } catch { /* Storage is optional. */ }
-  }
+  if (!packages.length) return <p className="pricing-empty">{whatsapp ? "Message us below for a quote." : "No packages are listed right now."}</p>;
 
   return <>
     <div className="pricing-controls">
-      <div className="segmented" role="group" aria-label={pricing.billing}>
-        <button type="button" onClick={() => setBilling("monthly")} aria-pressed={billing === "monthly"}>{pricing.monthly}</button>
-        <button type="button" onClick={() => setBilling("project")} aria-pressed={billing === "project"}>{pricing.project}</button>
-      </div>
-      <div className="segmented mono" role="group" aria-label={pricing.currency}>
-        {(["NPR", "USD"] as const).map((item) => <button type="button" key={item} onClick={() => changeCurrency(item)} aria-pressed={currency === item}>{item}</button>)}
-      </div>
+      <fieldset className="pricing-switch">
+        <legend className="sr-only">{pricing.billing}</legend>
+        <div className="pricing-switch-options">
+          {billingOptions.map(([value, label]) => <label key={value}>
+            <input className="sr-only" type="radio" name="package-billing" value={value}
+              checked={billing === value} onChange={() => setBilling(value)} />
+            <span>{label}</span>
+          </label>)}
+        </div>
+      </fieldset>
+      <fieldset className="pricing-switch">
+        <legend className="sr-only">{pricing.currency}</legend>
+        <div className="pricing-switch-options">
+          {currencies.map(item => <label key={item}>
+            <input className="sr-only" type="radio" name="package-currency" value={item}
+              checked={currency === item} onChange={() => setCurrency(item)} />
+            <span>{item}</span>
+          </label>)}
+        </div>
+      </fieldset>
     </div>
-    <div className="studio-packages-brief">
-      <label htmlFor="package-requirements">What do you need? <span>(optional)</span></label>
-      <textarea id="package-requirements" rows={3} maxLength={1200} value={requirements}
-        placeholder="Tell us what you’re making and when you need it."
-        onChange={event => setRequirements(event.target.value)} />
-      {whatsapp === demoWhatsAppNumber && <p>WhatsApp links use a demo number.</p>}
-    </div>
-    <div className="pricing-grid">
+    <section className="pricing-grid" aria-label="Compare packages">
       {packages.map((tier) => {
         const scope = tier[billing];
         const price = scope.prices && `${currency} ${scope.prices[currency].toLocaleString("en-US")}`;
+        const cadence = billing === "monthly" ? "per month" : "per project";
+        const enquiryHref = `/contact?${new URLSearchParams({ package: tier.id, billing, currency })}#contact`;
+        const selectPackage = () => track("package_selected", { package: tier.id, billing, currency });
         const message = [
           "Hi Fullframe Studio! I’d like to discuss a project.",
           `Tier: ${tier.name}`,
           `Engagement: ${engagement}`,
           price && `Indicative price: ${pricing.from} ${price}`,
           `Scope: ${scope.includes.join(", ")}`,
-          requirements.trim() && `Requirements: ${requirements.trim()}`,
         ].filter(Boolean).join("\n");
         return <article className="pricing-card" data-featured={tier.featured || undefined} key={tier.id} id={`package-${tier.id}`}>
-          <h2>{tier.name}</h2>
-          <p className="price">{price
-            ? <>{pricing.from} <strong>{price}</strong> {billing === "monthly" ? "/ month" : "/ project"}</>
-            : <strong>{pricing.custom}</strong>}</p>
-          <p className="muted audience">{scope.audience}</p>
-          <ul>{scope.includes.map((item) => <li key={item}>{item}</li>)}</ul>
-          <a className="studio-pill" href={`https://wa.me/${whatsapp}?text=${encodeURIComponent(message)}`}
-            target="_blank" rel="noopener noreferrer"
-            aria-label={`Contact on WhatsApp about ${tier.name} (opens in a new tab)`}
-            onClick={() => track("package_selected", { package: tier.id, billing, currency })}>
-            Contact on WhatsApp <Arrow />
-          </a>
+          <header className="pricing-card-header">
+            <h2>{tier.name}</h2>
+            {tier.featured && <span>Recommended</span>}
+          </header>
+          {price ? <p className="pricing-card-price"><span>{pricing.from}</span> <strong>{price}</strong> <span>{cadence}</span></p>
+            : <p className="pricing-card-price"><strong>{pricing.custom}</strong></p>}
+          <p className="pricing-card-audience">{scope.audience}</p>
+          {scope.includes.length > 0 && <ul aria-label={`Included in ${tier.name}`}>
+            {scope.includes.map((item, index) => <li key={index}>{item}</li>)}
+          </ul>}
+          <div className="pricing-card-actions">
+            {whatsapp ? <>
+              <a className="studio-pill" href={whatsappLink(whatsapp, message)} onClick={selectPackage}
+                aria-label={`Message on WhatsApp about ${tier.name}`}>WhatsApp <Arrow diagonal /></a>
+              <a className="pricing-call" href={`tel:+${whatsapp}`} onClick={selectPackage}
+                aria-label={`Call about ${tier.name}`}>Call us</a>
+            </> : <Link className="studio-pill" href={enquiryHref} aria-label={`Enquire about ${tier.name}`}>Enquire <Arrow /></Link>}
+          </div>
         </article>;
       })}
-    </div>
+    </section>
   </>;
 }

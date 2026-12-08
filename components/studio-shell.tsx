@@ -24,6 +24,7 @@ export function StudioShell({ children, socials, featured }: {
   const headerBackdrop = useRef<HTMLDivElement>(null);
   const footer = useRef<HTMLElement>(null);
   const menuToggle = useRef<HTMLButtonElement>(null);
+  const menu = useRef<HTMLElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [headerHidden, setHeaderHidden] = useState(false);
   const hasActiveFooterLink = studioNavigation.some(({ href }) => pathname === href || pathname.startsWith(`${href}/`));
@@ -150,7 +151,13 @@ export function StudioShell({ children, socials, featured }: {
         aria-label={menuOpen ? "Close navigation" : "Open navigation"}
         aria-expanded={menuOpen}
         aria-controls="studio-navigation"
-        onClick={() => setMenuOpen(open => !open)}
+        onClick={() => {
+          const panel = menu.current;
+          if (!menuOpen && panel && getComputedStyle(panel).visibility === "hidden") {
+            panel.scrollTop = 0;
+          }
+          setMenuOpen(!menuOpen);
+        }}
       >
         <svg viewBox="0 0 24 16" aria-hidden="true">
           <path d="M2 4h20M2 12h20" className="studio-menu-bars" />
@@ -184,6 +191,7 @@ export function StudioShell({ children, socials, featured }: {
     </div>
 
     <nav
+      ref={menu}
       id="studio-navigation"
       className="studio-menu"
       aria-label="Main navigation"

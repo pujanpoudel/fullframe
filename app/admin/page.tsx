@@ -1,5 +1,5 @@
 import { isAdmin } from "@/lib/cms/auth";
-import { readContent } from "@/lib/cms/store";
+import { readWorkspace } from "@/lib/cms/store";
 import { StudioAdmin } from "@/components/studio-admin";
 import type { AdminPageSummary } from "@/components/studio-admin-list";
 import { blogCopy } from "@/content/blog";
@@ -21,5 +21,5 @@ const pageSummaries: AdminPageSummary[] = [
 
 export default async function AdminPage() {
   const authorized = await isAdmin();
-  return <StudioAdmin initial={authorized ? await readContent("draft") : null} pageSummaries={pageSummaries} />;
+  return <StudioAdmin initial={authorized ? await readWorkspace() : null} pageSummaries={pageSummaries} />;
 }
