@@ -4,6 +4,8 @@ import { studioStories, studioServices } from "@/lib/cms/catalog";
 import { readPublishedContent } from "@/lib/cms/published-content";
 import { siteUrl } from "@/lib/seo";
 
+export const dynamic = "force-dynamic";
+
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const content = await readPublishedContent();
   const cases = content.projects.filter(p => p.published);
