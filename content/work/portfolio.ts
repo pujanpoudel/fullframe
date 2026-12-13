@@ -8,6 +8,8 @@ const alternateEyewearCuts = new Set([
   "blue-ray", "local-vs-branded", "krista-copy",
 ]);
 
+const lenyesSkateparkCuts = new Set(["skatepark", "lenyes-final-product", "lenyes-skatepark", "skate-1"]);
+
 const brandGroups = new Map([
   ["Gravita", "eyewear"],
   ["Nepal Eyewear Hub", "eyewear"],
@@ -16,6 +18,7 @@ const brandGroups = new Map([
   ["Bar-e-Gabru", "hospitality"],
   ["Chhingu", "hospitality"],
   ["Seoul House", "hospitality"],
+  ["Fika Takeaway", "hospitality"],
   ["Ekadesh", "fashion"],
   ["The Himalayan Shades", "fashion"],
   ["Outlook", "fashion"],
@@ -23,12 +26,38 @@ const brandGroups = new Map([
   ["Arzoo", "product"],
 ]);
 
+export function projectNameParts(client: string) {
+  const separator = client.indexOf(" — ");
+  return separator < 0
+    ? { brand: "", title: client }
+    : { brand: client.slice(0, separator), title: client.slice(separator + 3) };
+}
+
+export function relatedPortfolioProjects(project: Project, projects: readonly Project[]) {
+  const examples = new Set<string>();
+  const candidates = portfolioProjects(projects).filter(item => item.slug !== project.slug && item.image);
+  const { brand } = projectNameParts(project.client);
+  const sameBrand = brand ? candidates.filter(item => projectNameParts(item.client).brand === brand) : [];
+  const group = brandGroups.get(brand);
+  const similar = group ? candidates.filter(item => brandGroups.get(projectNameParts(item.client).brand) === group) : [];
+  const related = (sameBrand.length ? sameBrand : similar).filter(item => {
+    const key = lenyesSkateparkCuts.has(item.slug) ? "lenyes-skatepark" : item.image;
+    if (examples.has(key)) return false;
+    examples.add(key);
+    return true;
+  });
+  return {
+    heading: sameBrand.length ? "Other work for this brand" : "Similar projects",
+    projects: related.slice(0, 3),
+  };
+}
+
 export function portfolioProjects(projects: readonly Project[]): Project[] {
   const groups = new Map<string, Project[]>();
   for (const project of projects) {
     if (!project.published || alternateEyewearCuts.has(project.slug)) continue;
 
-    const [brand] = project.client.split(" — ", 1);
+    const brand = projectNameParts(project.client).brand || project.client;
     const group = brandGroups.get(brand) ?? brand;
     const entries = groups.get(group) ?? [];
     entries.push(project);
