@@ -1,32 +1,20 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { motion, useScroll, useTransform, type MotionValue } from "framer-motion";
 import { StudioProgramList } from "./studio-program-list";
 
-const heroImages = [
-  { src: "/work/ember-roast.webp", alt: "Ember Roast brand photography" },
-  { src: "/work/blue-hour-installation.webp", alt: "Blue Hour spatial light installation" },
-  { src: "/work/switchback-cycling.webp", alt: "Switchback Cycling campaign frame" },
-  { src: "/work/citrus.webp", alt: "Citrus Club beverage direction" },
-  { src: "/work/form.webp", alt: "Form & Field architectural photography" },
-  { src: "/work/ridgeline.webp", alt: "Ridgeline Outdoors editorial frame" },
-  { src: "/work/studio-concepts-poster.webp", alt: "Fullframe Studio concepts poster" },
-  { src: "/blog/brand-photography-brief.jpg", alt: "Editorial photography direction" },
-  { src: "/blog/local-seo-kathmandu.jpg", alt: "Kathmandu brand architecture" },
-  { src: "/blog/meta-ads-budgeting.jpg", alt: "Campaign strategy composition" },
-];
-
 const DESKTOP_OFFSETS = [0, 200, 100, 200, 300, 300, 100, 0, 100, 150];
 const PORTRAIT_OFFSETS = [0, 50, 50, 75, 120, 0, 0, 0, 0, 0];
 
-const outcomes = [
-  "Establish Market Distinction",
-  "Create Cultural Relevance",
-  "Command Premium Attention",
-  "Unify Your Brand Signals",
-  "Accelerate Growth",
-  "Open Market Opportunity",
+const deliverables = [
+  "Campaign films and social cutdowns",
+  "Brand identity and creative direction",
+  "Websites and landing pages",
+  "Content planning and publishing",
+  "Paid media and local search",
+  "Reporting and customer follow-up",
 ];
 
 function ParallaxHeroCard({
@@ -72,14 +60,13 @@ function ParallaxHeroCard({
 
 export function StudioServicesPage({
   description,
+  heroImages,
   programs,
-  capabilitiesTitle,
 }: {
   description: string;
+  heroImages: { src: string; alt: string }[];
   programs: { slug: string; name: string; description: string }[];
-  capabilitiesTitle: string;
 }) {
-  const pageRef = useRef<HTMLElement>(null);
   const heroRef = useRef<HTMLDivElement>(null);
   const valueListRef = useRef<HTMLUListElement>(null);
   const exploreRef = useRef<HTMLElement>(null);
@@ -156,12 +143,15 @@ export function StudioServicesPage({
   const offsets = portraitMobile ? PORTRAIT_OFFSETS : DESKTOP_OFFSETS;
 
   return (
-    <main id="main" ref={pageRef} className="studio-program-directory" data-scroll-theme={scrollTheme}>
-      <div className="studio-programs-hero" ref={heroRef}>
-        <hgroup className="studio-programs-head">
-          <h1>Services</h1>
-          <p>{description}</p>
-        </hgroup>
+    <main id="main" className="studio-program-directory" data-scroll-theme={scrollTheme}>
+      <div className="studio-programs-hero" ref={heroRef} data-has-images={heroImages.length > 0}>
+        <div className="studio-programs-head">
+          <hgroup>
+            <h1>Services</h1>
+            <p>{description}</p>
+          </hgroup>
+          <a className="studio-pill" href="#services-list">Browse services</a>
+        </div>
         <div className="studio-programs-images">
           {heroImages.map((img, index) => (
             <ParallaxHeroCard
@@ -176,38 +166,35 @@ export function StudioServicesPage({
         </div>
       </div>
 
-      <section className="studio-services-value" aria-labelledby="services-outcomes">
-        <p id="services-outcomes">Our Services Deliver Impact</p>
+      <section className="studio-services-value" aria-labelledby="services-deliverables">
+        <p id="services-deliverables">What we make</p>
         <ul ref={valueListRef}>
-          {outcomes.map((item) => (
+          {deliverables.map((item) => (
             <li key={item}>{item}</li>
           ))}
         </ul>
       </section>
 
-      <section ref={exploreRef} className="studio-explore-programs" data-theme="alt" aria-label="Services">
+      <section id="services-list" ref={exploreRef} className="studio-explore-programs" data-theme="alt" aria-labelledby="services-list-heading">
         <hgroup className="studio-head-group">
-          <h2 className="secondary">Services</h2>
+          <h2 className="secondary" id="services-list-heading">Explore our services</h2>
         </hgroup>
         <StudioProgramList programs={programs} />
       </section>
 
       <section ref={capabilitiesRef} className="studio-capabilities" data-theme="dark" aria-labelledby="capabilities-heading">
-        <small>Capabilities</small>
         <div className="studio-capabilities__content">
           <h2 id="capabilities-heading" className="studio-capabilities__title">
-            {capabilitiesTitle}
+            Planning a launch or ongoing campaign?
           </h2>
           <div className="studio-capabilities__body">
             <p>
-              We partner with founders and marketing teams ready to move their brand upmarket—to become more
-              differentiated, more desired, and more valuable.
+              Tell us what you’re making, when it needs to go live, and which channels it needs to work across.
             </p>
-            <p>
-              Real momentum takes more than media spend alone. More than design alone. We blend commercial logic with
-              creative craft—uncovering what makes your offer unmistakable and building the films, identity and web
-              systems to command it.
-            </p>
+            <div className="studio-service-actions">
+              <Link className="studio-pill" href="/contact">Discuss your project</Link>
+              <Link className="studio-pill" href="/work">View the portfolio</Link>
+            </div>
           </div>
         </div>
       </section>

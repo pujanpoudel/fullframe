@@ -2,8 +2,7 @@ import { services } from "./site";
 
 export const servicePageCopy = {
   title: "Digital marketing services",
-  directoryHeading: "One team for your digital presence.",
-  description: "Films people finish. Brands people remember. Websites that make the next step clear.",
+  description: "Campaign films, brand identity, websites and digital marketing for businesses in Nepal.",
   scope: "What we can deliver",
   fitTitle: "Is this the right fit?",
   fit: "Who it’s for",
@@ -104,9 +103,7 @@ const programProfiles: Record<(typeof services)[number]["slug"], ServiceProgramP
     statement:
       "Most campaign films fail before a camera rolls—shot without clear distribution crops or a single-minded visual hook. Our Video Production engagement builds from the story backward, capturing hero films, vertical cutdowns and stills in one disciplined shoot.",
     slides: [
-      { image: "/work/studio-concepts-poster.webp", alt: "Three concept frames from the Fullframe studio reel", label: "Studio Concept Reel", href: "/blog/making-the-fullframe-reel" },
-      { image: "/work/ember-roast.webp", alt: "Ember Roast warm studio tabletop still", label: "Ember Roast", href: "/work/ember-roast" },
-      { image: "/work/switchback-cycling.webp", alt: "Switchback Cycling Himalayan road campaign frame", label: "Switchback Cycling", href: "/work/switchback-cycling" },
+      { image: "/blog/making-the-fullframe-reel.jpg", alt: "Cinema lens and storyboard cards on an editing desk", label: "Fullframe Studio Reel", href: "/blog/making-the-fullframe-reel" },
       { image: "/blog/one-shoot-content-plan.jpg", alt: "Sunlit cinema camera setup for multi-format capture", label: "One-Shoot Plan", href: "/blog/one-shoot-content-plan" },
     ],
     featuresSubtitle: "Discover what’s included in this customizable engagement.",
@@ -140,8 +137,6 @@ const programProfiles: Record<(typeof services)[number]["slug"], ServiceProgramP
     statement:
       "Posting just to fill a calendar dilutes your brand and exhausts your team. Our Social Media Management service pairs a sharp editorial point of view with repeatable visual systems—turning daily channels into proof of what your studio or business stands for.",
     slides: [
-      { image: "/work/citrus.webp", alt: "Citrus Club beverage social campaign visual", label: "Citrus Club", href: "/work/citrus-club" },
-      { image: "/work/ridgeline.webp", alt: "Ridgeline Outdoors editorial field visual", label: "Ridgeline Outdoors", href: "/work/ridgeline-outdoors" },
       { image: "/blog/quarterly-content-roadmap.jpg", alt: "Editorial notebooks and content planning cards", label: "90-Day Roadmap", href: "/blog/quarterly-content-roadmap-nepal" },
     ],
     featuresSubtitle: "Discover what’s included in this customizable engagement.",
@@ -177,7 +172,6 @@ const programProfiles: Record<(typeof services)[number]["slug"], ServiceProgramP
     slides: [
       { image: "/blog/meta-ads-budgeting.jpg", alt: "Sculptural geometric blocks representing paid media budget pacing", label: "Budget & Pacing Guide", href: "/blog/meta-ads-budgeting-nepal-smes" },
       { image: "/blog/meta-ads-creative-testing.jpg", alt: "Three distinct product variations arranged for A/B/C ad testing", label: "Creative Testing", href: "/blog/meta-ads-creative-testing" },
-      { image: "/work/citrus.webp", alt: "Citrus Club beverage launch creative", label: "Citrus Club", href: "/work/citrus-club" },
     ],
     featuresSubtitle: "Discover what’s included in this customizable engagement.",
     features: [
@@ -211,8 +205,6 @@ const programProfiles: Record<(typeof services)[number]["slug"], ServiceProgramP
       "A slow, cluttered website quietly taxes every ad, reel and referral you earn. Our Website Design & Development service pairs architectural visual craft with fast modern engineering—giving buyers an unmistakable path from first impression to enquiry.",
     slides: [
       { image: "/blog/landing-page-checklist.jpg", alt: "Minimalist laptop workspace on limestone plinth", label: "Landing-Page Guide", href: "/blog/landing-page-enquiry-checklist" },
-      { image: "/work/form.webp", alt: "Form & Field architectural website showcase", label: "Form & Field", href: "/work/form-and-field" },
-      { image: "/work/blue-hour-installation.webp", alt: "Blue Hour spatial installation digital flagship", label: "Blue Hour", href: "/work/blue-hour" },
     ],
     featuresSubtitle: "Discover what’s included in this customizable engagement.",
     features: [
@@ -247,7 +239,6 @@ const programProfiles: Record<(typeof services)[number]["slug"], ServiceProgramP
     slides: [
       { image: "/blog/local-seo-kathmandu.jpg", alt: "Terracotta brick and timber storefront in Kathmandu", label: "GBP Nepal Guide", href: "/blog/google-business-profile-nepal-guide" },
       { image: "/blog/kathmandu-local-search.jpg", alt: "Sunlit Kathmandu Valley lane and local business facade", label: "Local SEO Checklist", href: "/blog/local-seo-kathmandu-businesses" },
-      { image: "/work/switchback-cycling.webp", alt: "Switchback Cycling regional outdoor search case", label: "Switchback Cycling", href: "/work/switchback-cycling" },
     ],
     featuresSubtitle: "Discover what’s included in this customizable engagement.",
     features: [
@@ -281,9 +272,6 @@ const programProfiles: Record<(typeof services)[number]["slug"], ServiceProgramP
       "When your brand looks like everyone else in your category, price becomes the only lever left. Our Branding & Creative service distills what makes your business unmistakable into a sharp identity, art direction and toolkit your team can actually use.",
     slides: [
       { image: "/blog/brand-photography-brief.jpg", alt: "Medium-format camera and tactile colour swatches on stone", label: "Photography Brief Guide", href: "/blog/brand-photography-direction-brief" },
-      { image: "/work/ember-roast.webp", alt: "Ember Roast specialty coffee packaging and identity", label: "Ember Roast", href: "/work/ember-roast" },
-      { image: "/work/blue-hour-installation.webp", alt: "Blue Hour spatial identity concept", label: "Blue Hour", href: "/work/blue-hour" },
-      { image: "/work/citrus.webp", alt: "Citrus Club bold packaging direction", label: "Citrus Club", href: "/work/citrus-club" },
     ],
     featuresSubtitle: "Discover what’s included in this customizable engagement.",
     features: [
@@ -318,7 +306,6 @@ const programProfiles: Record<(typeof services)[number]["slug"], ServiceProgramP
     slides: [
       { image: "/blog/quarterly-content-roadmap.jpg", alt: "Linen notebooks and grid planning cards in morning sunlight", label: "Quarterly Roadmap", href: "/blog/quarterly-content-roadmap-nepal" },
       { image: "/blog/digital-marketing-audit.jpg", alt: "Stopwatch and audit cards on travertine stone", label: "60-Min Audit", href: "/blog/digital-marketing-audit-checklist" },
-      { image: "/work/form.webp", alt: "Form & Field editorial content case", label: "Form & Field", href: "/work/form-and-field" },
     ],
     featuresSubtitle: "Discover what’s included in this customizable engagement.",
     features: [
@@ -351,7 +338,6 @@ const programProfiles: Record<(typeof services)[number]["slug"], ServiceProgramP
     statement:
       "Winning an enquiry or first order is expensive; letting warm leads go cold is even costlier. Our Email & WhatsApp Marketing service builds respectful, permission-based follow-up journeys that turn interested visitors into booked clients and repeat buyers.",
     slides: [
-      { image: "/work/ember-roast.webp", alt: "Ember Roast repeat coffee subscription retention showcase", label: "Ember Roast", href: "/work/ember-roast" },
       { image: "/blog/quarterly-content-roadmap.jpg", alt: "Content cadence and direct follow-up planning", label: "Content Roadmap", href: "/blog/quarterly-content-roadmap-nepal" },
       { image: "/blog/landing-page-checklist.jpg", alt: "Enquiry follow-up workflow setup", label: "Enquiry Flow", href: "/blog/landing-page-enquiry-checklist" },
     ],
@@ -424,10 +410,7 @@ export function getServiceProgramProfile(service: StudioService): ServiceProgram
   return {
     achieving: service.details.slice(0, 4),
     statement: service.intro,
-    slides: [
-      { image: "/work/studio-concepts-poster.webp", alt: service.name, label: service.name, href: "/work" },
-      { image: "/work/ember-roast.webp", alt: "Fullframe concept work", label: "Explore Work", href: "/work" },
-    ],
+    slides: [],
     featuresSubtitle: "Discover what’s included in this customizable engagement.",
     features: service.details.map((item) => ({ title: item, description: service.outcome })),
     impactTitle: "Impact This Service Has Delivered",

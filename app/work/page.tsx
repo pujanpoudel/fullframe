@@ -1,5 +1,6 @@
 import { StudioWorkIndex } from "@/components/studio-work-index";
 import { projectToIndexItem } from "@/content/work/collins";
+import { portfolioProjects } from "@/content/work/portfolio";
 import { readSiteContent } from "@/lib/cms/site-content";
 
 export const metadata = {
@@ -10,7 +11,7 @@ export const metadata = {
 
 export default async function WorkPage() {
   const content = await readSiteContent();
-  const cases = content.projects.filter(project => project.published).map(projectToIndexItem);
+  const cases = portfolioProjects(content.projects).map(projectToIndexItem);
 
   return (
     <main id="main" className="studio-work-index">

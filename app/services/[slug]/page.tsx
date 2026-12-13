@@ -9,9 +9,10 @@ import {
   ServiceImpactCarousel,
 } from "@/components/studio-service-detail";
 import { getServiceProgramProfile } from "@/content/service-pages";
+import { portfolioProjects } from "@/content/work/portfolio";
 import { organizationId, pageMetadata, serializeSchema, siteUrl } from "@/lib/seo";
 import { readSiteContent } from "@/lib/cms/site-content";
-import { studioServices } from "@/lib/cms/catalog";
+import { studioServices, studioStories } from "@/lib/cms/catalog";
 
 type Props = { params: Promise<{ slug: string }> };
 
@@ -31,10 +32,24 @@ export default async function ServicePage({ params }: Props) {
   if (!service) notFound();
 
   const profile = getServiceProgramProfile(service);
-  const relatedWork = content.projects.filter(
-    (entry) => entry.published && entry.services.includes(service.name)
-  );
-  const showcaseWork = (relatedWork.length > 0 ? relatedWork : content.projects.filter((e) => e.published)).slice(0, 3);
+  const showcaseWork = portfolioProjects(content.projects)
+    .filter(project => project.image && project.services.includes(service.name))
+    .slice(0, 3);
+  const stories = new Map(studioStories(content).map(story => [`/blog/${story.slug}`, story]));
+  const guides = profile.slides.flatMap(slide => {
+    const story = stories.get(slide.href);
+    if (!story) return [];
+    return [{ ...slide, image: story.cover?.src || slide.image, alt: story.cover?.alt ?? slide.alt }];
+  });
+  const slides = [
+    ...showcaseWork.map(project => ({
+      image: project.image,
+      alt: project.alt,
+      label: project.client,
+      href: `/work/${project.slug}`,
+    })),
+    ...guides,
+  ].slice(0, 4);
   const otherServices = allServices
     .filter((item) => item.slug !== slug)
     .map((item) => ({
@@ -59,7 +74,7 @@ export default async function ServicePage({ params }: Props) {
         eyebrow="Service"
         title={service.name}
         outcome={service.outcome}
-        slides={profile.slides}
+        slides={slides}
       />
 
       <div className="program-meta-story-grid">
@@ -75,7 +90,7 @@ export default async function ServicePage({ params }: Props) {
 
           {showcaseWork.length > 0 && (
             <dl>
-              <dt>Featured in concept work</dt>
+              <dt>Selected project work</dt>
               <div className="program-logo-marks">
                 {showcaseWork.map((project) => (
                   <dd key={project.slug}>

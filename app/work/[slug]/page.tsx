@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { CollinsCaseDetailView } from "@/components/collins-case-detail";
 import { projectToCollinsDetail, projectToIndexItem } from "@/content/work/collins";
+import { portfolioProjects } from "@/content/work/portfolio";
 import { readSiteContent } from "@/lib/cms/site-content";
 import { site } from "@/content/site";
 
@@ -29,10 +30,9 @@ export async function generateMetadata({ params }: Params): Promise<Metadata> {
 export default async function CasePage({ params }: Params) {
   const { slug } = await params;
   const { projects } = await readSiteContent();
-  const published = projects.filter(project => project.published);
-  const entry = published.find(project => project.slug === slug);
+  const entry = projects.find(project => project.slug === slug && project.published);
   if (!entry) notFound();
-  const relatedPool = published.filter(project => project.slug !== slug && project.image)
+  const relatedPool = portfolioProjects(projects).filter(project => project.slug !== slug && project.image)
     .slice(0, 12).map(projectToIndexItem);
 
   return (

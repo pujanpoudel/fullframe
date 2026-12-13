@@ -150,7 +150,7 @@ export function ServiceHeroShowcase({
         </div>
       </header>
 
-      <div className="program-stories" ref={rootRef}>
+      {count > 0 && <div className="program-stories" ref={rootRef}>
         <div className="program-stories__images">
           {slides.map((slide, index) => (
             <Image
@@ -230,7 +230,7 @@ export function ServiceHeroShowcase({
             ))}
           </div>
         </div>
-      </div>
+      </div>}
     </div>
   );
 }
