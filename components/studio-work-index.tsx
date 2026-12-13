@@ -87,7 +87,7 @@ export function StudioWorkIndex({
   const reduced = usePrefersReducedMotion();
 
   const pool = useMemo(
-    () => (placeholders.length ? placeholders : ["Brand Merger", "Premiumization", "Red Wing Shoes"]),
+    () => (placeholders.length ? placeholders : ["Search by project name"]),
     [placeholders],
   );
 
@@ -220,7 +220,7 @@ export function StudioWorkIndex({
         <div
           className="collins-toggle"
           role="radiogroup"
-          aria-label="Case studies view"
+          aria-label="Portfolio view"
           data-collapsed={searchOpen ? "true" : "false"}
         >
           <label>
@@ -276,7 +276,7 @@ export function StudioWorkIndex({
             <button
               type="button"
               className="collins-search__icon"
-              aria-label="Search case studies"
+              aria-label="Search projects"
               aria-expanded={searchOpen}
               onClick={(e) => {
                 e.stopPropagation();
@@ -290,7 +290,7 @@ export function StudioWorkIndex({
               ref={inputRef}
               type="search"
               name="search"
-              aria-label="Search case studies"
+              aria-label="Search projects"
               placeholder="Search"
               spellCheck={false}
               value={query}
@@ -310,7 +310,7 @@ export function StudioWorkIndex({
         <p className="collins-work-head__subtitle">{subtitle}</p>
       </hgroup>
 
-      <section className="collins-work-overview" aria-label="Case studies">
+      <section className="collins-work-overview" aria-label="Projects">
         {mode === "shelf" ? (
           <div className="collins-shelf" key="shelf">
             {ordered.map((item, index) => {
@@ -423,7 +423,7 @@ export function StudioWorkIndex({
 
         {!anyMatch && (
           <p className="collins-work-empty" role="status">
-            No matching case studies found.
+            No matching projects found.
           </p>
         )}
       </section>

@@ -17,7 +17,7 @@ function ShelfCard({ project, index }: { project: Project; index: number }) {
         ? <video src={project.video.src} poster={project.image} muted loop playsInline preload="none" aria-hidden="true" />
         : <img src={project.image} alt={project.alt} loading="lazy" decoding="async" draggable={false} />}
       <Link href={`/work/${project.slug}`} draggable={false}>
-        <span className="sr-only">{project.client}</span>
+        <span>{project.client}</span>
       </Link>
     </div>
   </article>;
@@ -138,7 +138,7 @@ export function StudioCaseShelf({ projects, description }: { projects: Project[]
 
   return <section className="studio-case-shelf" aria-labelledby="studio-case-heading">
     <div className="studio-section-head">
-      <hgroup><h2 id="studio-case-heading">Case Studies</h2><p>{description}</p></hgroup>
+      <hgroup><h2 id="studio-case-heading">Selected work</h2><p>{description}</p></hgroup>
       <Link href="/work" className="studio-pill">See the work</Link>
     </div>
     {hasProjects && <div className="studio-project-shelf" ref={shelf} data-entered={entered}

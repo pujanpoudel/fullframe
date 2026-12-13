@@ -347,7 +347,7 @@ export function StudioAdmin({ initial, pageSummaries }: { initial: Workspace | n
           <h3>Project gallery</h3>
           {project.gallery?.map((photo, position) => <div className="admin-gallery-item" key={position}>
             {uploadField(`Photo ${position + 1}`, photo.src, src => updateProject(index, item => ({
-              ...item, gallery: item.gallery?.map((entry, i) => i === position ? { ...entry, src } : entry),
+              ...item, gallery: item.gallery?.map((entry, i) => i === position ? { src, alt: entry.alt } : entry),
             })))}
             <label className="admin-field">Image description
               <input value={photo.alt} onChange={event => {

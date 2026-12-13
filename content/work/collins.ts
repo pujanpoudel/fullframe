@@ -171,25 +171,11 @@ export function projectToIndexItem(project: Project, offset: number): CollinsInd
       height: 1500,
       alt: project.alt,
     },
-    coverVideo: project.video
-      ? {
-          id: `cms-vid-${project.slug}`,
-          type: "video",
-          playbackId: "",
-          aspectRatio: "4:5",
-          width: 4,
-          height: 5,
-          localSrc: project.video.src,
-          posterSrc: project.image,
-        }
-      : null,
+    coverVideo: null,
   };
 }
 
-export function projectToCollinsDetail(
-  project: Project,
-  relatedPool: CollinsIndexItem[],
-): CollinsCaseDetail {
+export function projectToCollinsDetail(project: Project): CollinsCaseDetail {
   const media: CollinsMedia[] = [
     {
       id: `cms-cover-${project.slug}`,
@@ -199,21 +185,6 @@ export function projectToCollinsDetail(
       height: 1067,
       alt: project.alt,
     },
-    ...(project.video
-      ? [
-          {
-            id: `cms-vid-${project.slug}`,
-            type: "video" as const,
-            playbackId: "",
-            aspectRatio: "16:9",
-            width: 16,
-            height: 9,
-            title: project.client,
-            localSrc: project.video.src,
-            posterSrc: project.image,
-          },
-        ]
-      : []),
     ...(project.gallery ?? []).map((item, idx) => ({
       id: `cms-gal-${project.slug}-${idx}`,
       type: "image" as const,
@@ -246,15 +217,15 @@ export function projectToCollinsDetail(
         title,
         slug: title.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, ""),
       })),
-      industry: "Concept Study",
-      companySize: "Fullframe Studio",
+      industry: "",
+      companySize: "",
     },
     body: paragraphs.map((text) => ({
       style: "normal",
       children: [{ text, marks: [] }],
       markDefs: [],
     })),
-    credits: [{ label: "Fullframe Studio", names: ["Creative Direction", "Production", "Design"] }],
+    credits: [],
     complicationsTitle: "Augments",
     complicationsSubtitle: "",
     complications: [],
@@ -270,9 +241,6 @@ export function projectToCollinsDetail(
     pressTitle: "Press",
     pressSubtitle: "",
     press: [],
-    relatedSlugs: relatedPool
-      .filter((item) => !item.comingSoon && item.slug && item.slug !== project.slug)
-      .slice(0, 12)
-      .map((item) => item.slug),
+    relatedSlugs: [],
   };
 }

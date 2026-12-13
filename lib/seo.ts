@@ -1,7 +1,9 @@
 import { site } from "@/content/site";
 
-export const siteUrl = new URL(process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000");
-export const indexable = Boolean(process.env.NEXT_PUBLIC_SITE_URL) &&
+const productionDomain = process.env.VERCEL_PROJECT_PRODUCTION_URL;
+const publicOrigin = process.env.NEXT_PUBLIC_SITE_URL || (productionDomain ? `https://${productionDomain}` : "");
+export const siteUrl = new URL(publicOrigin || "http://localhost:3000");
+export const indexable = Boolean(publicOrigin) &&
   (process.env.VERCEL_ENV === "production" || (!process.env.VERCEL_ENV && process.env.NODE_ENV === "production"));
 
 export const organizationId = new URL("#organization", siteUrl).toString();

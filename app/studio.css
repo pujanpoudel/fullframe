@@ -667,7 +667,17 @@ html:has(.studio-menu[data-open=true]) { overflow: hidden; }
   display: block; width: 100%; aspect-ratio: var(--shelf-ratio);
   object-fit: cover; border-radius: inherit; background: var(--bg-subtle); pointer-events: none;
 }
-.studio-shelf-cover a { position: absolute; inset: 0; border-radius: inherit; }
+.studio-shelf-cover a {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: flex-end;
+  padding: 1.125rem;
+  border-radius: inherit;
+  background: linear-gradient(0deg, rgb(20 7 0 / .88), transparent 43%);
+  color: white;
+}
+.studio-shelf-cover a span { overflow-wrap: anywhere; }
 .studio-shelf-cover a:focus-visible { outline-offset: -4px; outline-color: white; }
 .studio-project-shelf[data-dragging=true] a { cursor: grabbing; }
 @media (scripting: enabled) and (prefers-reduced-motion: no-preference) {

@@ -9,7 +9,9 @@ export type Project = {
   slug: string; client: string; headline: string; image: string; alt: string;
   services: string[]; challenge: string; solution: string;
   results: { value: string; label: string }[];
-  gallery?: { src: string; alt: string }[];
+  gallery?: { src: string; alt: string; credit?: {
+    title: string; creator: string; source: string; license: string; licenseUrl: string;
+  } }[];
   video?: { src: string; captions?: string };
   published: boolean;
 };
@@ -46,12 +48,23 @@ export function validateContent(value: unknown): value is StudioContent {
   return c.projects.every(p => {
     if (!p || !text(p.slug,100) || !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(p.slug) || slugs.has(p.slug)) return false;
     slugs.add(p.slug);
-    return [p.client,p.headline,p.alt,p.challenge,p.solution].every(v => text(v,10000)) && media(p.image) && typeof p.published === "boolean" && Array.isArray(p.services) && p.services.length <= 20 && p.services.every(v => text(v,100)) && Array.isArray(p.results) && p.results.length <= 20 && p.results.every(r => r && text(r.value,100) && text(r.label,200)) && (!p.video || (media(p.video.src) && (!p.video.captions || media(p.video.captions)))) && (!p.gallery || (Array.isArray(p.gallery) && p.gallery.length <= 50 && p.gallery.every(i => i && media(i.src) && text(i.alt,500))));
+    return [p.client,p.headline,p.alt,p.challenge,p.solution].every(v => text(v,10000)) &&
+      media(p.image) && typeof p.published === "boolean" &&
+      list(p.services, 20, value => text(value, 100)) &&
+      list(p.results, 20, result => !!result && text(result.value, 100) && text(result.label, 200)) &&
+      (!p.video || (media(p.video.src) && (!p.video.captions || media(p.video.captions)))) &&
+      (p.gallery == null || list(p.gallery, 50, item =>
+        !!item && media(item.src) && text(item.alt, 500) &&
+        (item.credit === undefined || (!!item.credit &&
+          required(item.credit.title, 500) && required(item.credit.creator, 500) &&
+          required(item.credit.license, 100) &&
+          httpsUrl(item.credit.source) && httpsUrl(item.credit.licenseUrl)))));
   });
 }
 
 const text = (value: unknown, limit = 10000) => typeof value === "string" && value.length <= limit;
 const required = (value: unknown, limit = 200) => typeof value === "string" && value.trim().length > 0 && value.length <= limit;
+const httpsUrl = (value: unknown) => typeof value === "string" && value.length <= 2000 && /^https:\/\/[^\s]+$/i.test(value);
 const validSlug = (value: unknown) => typeof value === "string" && value.length <= 100 && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(value);
 const image = (value: unknown) => typeof value === "string" && /^\/(?:work|media|blog)\/[a-zA-Z0-9._-]+\.(?:jpe?g|png|webp|avif|gif)$/i.test(value);
 const optionalImage = (value: unknown) => value === "" || image(value);

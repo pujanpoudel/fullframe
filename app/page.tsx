@@ -4,7 +4,8 @@ import { serviceHighlights, storyHighlights, studioServices } from "@/lib/cms/ca
 
 export default async function Home() {
   const content = await readSiteContent();
-  const { stories, services, team, packages, ...homepage } = content;
-  return <StudioHome content={homepage} stories={storyHighlights(content)}
+  const { stories, services, team, packages, projects, ...homepage } = content;
+  const featuredProjects = projects.filter(project => project.published).slice(0, 8);
+  return <StudioHome content={{ ...homepage, projects: featuredProjects }} stories={storyHighlights(content)}
     programs={serviceHighlights(content)} serviceCount={studioServices(content).length} />;
 }

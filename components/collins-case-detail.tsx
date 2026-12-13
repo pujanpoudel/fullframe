@@ -17,6 +17,7 @@ import {
   type CollinsMedia,
   type RelatedCaseSummary,
 } from "@/content/work/collins";
+import type { Project } from "@/lib/cms/model";
 import {
   CollinsImage,
   CollinsRichText,
@@ -350,17 +351,18 @@ function CaseGallerySection({
             </div>
           )}
 
-          <button
-            type="button"
-            className="collins-explore-btn-sm"
-            aria-haspopup="dialog"
-            aria-expanded={open}
-            onClick={() => onOpen(0)}
-          >
-            <span>Explore the gallery</span>
-            <ExpandArrowIcon />
-          </button>
         </div>
+        <button
+          type="button"
+          className="collins-explore-btn-sm"
+          data-stacked={stackItems.length > 0}
+          aria-haspopup="dialog"
+          aria-expanded={open}
+          onClick={() => onOpen(0)}
+        >
+          <span>Explore the gallery</span>
+          <ExpandArrowIcon />
+        </button>
       </section>
 
       <CollinsModalSheet
@@ -560,9 +562,11 @@ function FlipBook({ cases }: { cases: RelatedCaseSummary[] }) {
 export function CollinsCaseDetailView({
   detail,
   relatedPool,
+  project,
 }: {
   detail: CollinsCaseDetail;
   relatedPool: RelatedCaseSummary[];
+  project: Project;
 }) {
   const [galleryOpen, setGalleryOpen] = useState(false);
   const [galleryIndex, setGalleryIndex] = useState<number | null>(null);
@@ -621,20 +625,32 @@ export function CollinsCaseDetailView({
     return first.slice(0, 180).trim() + (fullStoryText.length > 180 ? "..." : "");
   }, [detail.body, fullStoryText]);
   const hasMoreStory = fullStoryText.length > 180;
+  const photoCredits = project.gallery?.flatMap(photo => photo.credit ? [photo.credit] : []) ?? [];
 
   return (
     <div className="collins-case-page" data-theme="light">
       <div className="collins-case-study">
         <div className="collins-case-study__head">
           <div className="collins-hero__head">
-            <small className="collins-text-title-sm">Case Study</small>
+            <small className="collins-text-title-sm">Project</small>
             <hgroup className="collins-head collins-head--default">
               <h1 className="collins-text-xl">{detail.title}</h1>
               {detail.excerpt && <p className="collins-excerpt collins-text-title-sm">{detail.excerpt}</p>}
             </hgroup>
           </div>
 
-          <CaseGallerySection
+          {project.video && (
+            <section className="studio-project-film" aria-label={`${detail.title} film`}>
+              <video controls playsInline preload="none" poster={project.image}
+                src={project.video.src} aria-label={detail.title}>
+                {project.video.captions && <track kind="captions" srcLang="en" label="English"
+                  src={project.video.captions} default />}
+                <a href={project.video.src}>Open the film</a>
+              </video>
+            </section>
+          )}
+
+          {(!project.video || detail.media.length > 1) && <CaseGallerySection
             title={detail.title}
             media={detail.media}
             open={galleryOpen}
@@ -648,7 +664,18 @@ export function CollinsCaseDetailView({
               setGalleryOpen(false);
               syncQuery(null);
             }}
-          />
+          />}
+          {photoCredits.length > 0 && (
+            <section className="studio-project-photo-credits" aria-label="Reference photography credits">
+              <h2>Reference photography</h2>
+              <ul>{photoCredits.map(credit => (
+                <li key={credit.source}>
+                  <a href={credit.source}>{credit.title}</a> by {credit.creator}.{" "}
+                  <a href={credit.licenseUrl}>{credit.license}</a>. Resized for the web.
+                </li>
+              ))}</ul>
+            </section>
+          )}
         </div>
 
         <div className="collins-meta-story-grid">
@@ -921,10 +948,9 @@ export function CollinsCaseDetailView({
         )}
 
         {orderedRelated.length > 0 && (
-          <section className="collins-explore" data-theme="dark" aria-label="More case studies">
+          <section className="collins-explore" data-theme="dark" aria-label="More projects">
             <hgroup className="collins-headgroup collins-explore__head">
-              <h2 className="collins-headgroup__secondary">Case Studies</h2>
-              <p>See others we&apos;ve helped with this program</p>
+              <h2 className="collins-headgroup__secondary">More projects</h2>
             </hgroup>
             <FlipBook cases={orderedRelated} />
           </section>

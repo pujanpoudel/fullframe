@@ -22,7 +22,7 @@ export const featuredStories = [
 ];
 
 export const studioNavigation = [
-  { href: "/work", label: "Case Studies" },
+  { href: "/work", label: "Portfolio" },
   { href: "/services", label: "Services" },
   { href: "/blog", label: "Stories" },
 ];
