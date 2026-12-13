@@ -1,11 +1,7 @@
 import { notFound } from "next/navigation";
 import { BlogStoriesView } from "@/components/blog-stories-view";
-import { ArticleArchive } from "@/components/blog-sections";
-import { CollinsStorySheetArticle } from "@/components/collins-story-sheet-article";
 import { StorySheetModal } from "@/components/story-sheet";
 import { StorySheetArticle } from "@/components/story-sheet-article";
-import { readCollinsStoriesIndex, readCollinsStoryDetail } from "@/content/stories/collins-server";
-import { sanityImageUrl } from "@/content/work/collins";
 import { resolveStoryDetail } from "@/lib/cms/catalog";
 import { readSiteContent } from "@/lib/cms/site-content";
 import { organizationId, pageMetadata, serializeSchema, siteUrl } from "@/lib/seo";
@@ -14,18 +10,6 @@ type Props = { params: Promise<{ slug: string }> };
 
 export async function generateMetadata({ params }: Props) {
   const { slug } = await params;
-  const collins = await readCollinsStoryDetail(slug);
-  if (collins) {
-    return pageMetadata({
-      title: collins.title,
-      description: collins.excerpt || collins.title,
-      image: collins.coverImage
-        ? { src: sanityImageUrl(collins.coverImage.url, 1200), alt: collins.title }
-        : undefined,
-      path: `/blog/${slug}`,
-    });
-  }
-
   const content = await readSiteContent();
   const detail = resolveStoryDetail(content, slug);
   if (!detail) notFound();
@@ -35,22 +19,6 @@ export async function generateMetadata({ params }: Props) {
 
 export default async function ArticlePage({ params }: Props) {
   const { slug } = await params;
-  const [indexData, collinsStory] = await Promise.all([
-    readCollinsStoriesIndex(),
-    readCollinsStoryDetail(slug),
-  ]);
-
-  if (collinsStory) {
-    return (
-      <>
-        <BlogStoriesView data={indexData}><ArticleArchive /></BlogStoriesView>
-        <StorySheetModal slug={slug} mode="standalone">
-          <CollinsStorySheetArticle story={collinsStory} />
-        </StorySheetModal>
-      </>
-    );
-  }
-
   const content = await readSiteContent();
   const detail = resolveStoryDetail(content, slug);
   if (!detail) notFound();
@@ -72,7 +40,7 @@ export default async function ArticlePage({ params }: Props) {
 
   return (
     <>
-      <BlogStoriesView data={indexData}><ArticleArchive /></BlogStoriesView>
+      <BlogStoriesView />
       <StorySheetModal slug={slug} mode="standalone">
         <StorySheetArticle post={post} service={service} related={related} replaceLinks />
       </StorySheetModal>
