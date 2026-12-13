@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { CollinsIndexItem } from "@/content/work/collins";
 import { CollinsImage, CollinsVideo, usePrefersReducedMotion } from "./collins-media";
 
@@ -82,6 +82,7 @@ export function StudioWorkIndex({
   const [controlsHidden, setControlsHidden] = useState(false);
   const [placeholderIndex, setPlaceholderIndex] = useState(0);
   const inputRef = useRef<HTMLInputElement>(null);
+  const searchButtonRef = useRef<HTMLButtonElement>(null);
   const placeholderRef = useRef<HTMLDivElement>(null);
   const prevQueryLen = useRef(0);
   const reduced = usePrefersReducedMotion();
@@ -179,19 +180,21 @@ export function StudioWorkIndex({
     };
   }, [searchOpen, pool, reduced]);
 
-  // Close search on Escape
+  const closeSearch = useCallback(() => {
+    setQuery("");
+    setDebouncedQuery("");
+    setSearchOpen(false);
+    searchButtonRef.current?.focus({ preventScroll: true });
+  }, []);
+
   useEffect(() => {
     if (!searchOpen) return;
     function onKeyDown(e: KeyboardEvent) {
-      if (e.key === "Escape") {
-        setQuery("");
-        setDebouncedQuery("");
-        setSearchOpen(false);
-      }
+      if (e.key === "Escape") closeSearch();
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
-  }, [searchOpen]);
+  }, [closeSearch, searchOpen]);
 
   // Reorder matches first and dim non-matches to 0.2 opacity
   const { ordered, matchedIds } = useMemo(() => {
@@ -256,11 +259,7 @@ export function StudioWorkIndex({
             type="button"
             className="collins-search__close"
             aria-label="Close search"
-            onClick={() => {
-              setQuery("");
-              setDebouncedQuery("");
-              setSearchOpen(false);
-            }}
+            onClick={closeSearch}
           >
             <CloseIcon />
           </button>
@@ -269,19 +268,20 @@ export function StudioWorkIndex({
             autoComplete="off"
             onSubmit={(e) => e.preventDefault()}
             onClick={() => {
-              if (!searchOpen) setSearchOpen(true);
-              inputRef.current?.focus();
+              if (searchOpen) inputRef.current?.focus();
+              else setSearchOpen(true);
             }}
           >
             <button
               type="button"
+              ref={searchButtonRef}
               className="collins-search__icon"
               aria-label="Search projects"
               aria-expanded={searchOpen}
               onClick={(e) => {
                 e.stopPropagation();
-                if (!searchOpen) setSearchOpen(true);
-                inputRef.current?.focus();
+                if (searchOpen) inputRef.current?.focus();
+                else setSearchOpen(true);
               }}
             >
               <SearchIcon />

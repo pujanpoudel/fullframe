@@ -1,14 +1,14 @@
 export const teamPage = {
   title: "Team",
-  subtitle: "The people behind the work.",
-  overview: "We bring strategy, design and production together in Kathmandu. These studies show how each discipline shapes the work, from the first question to the final frame.",
-  image: "/work/studio-concepts-poster.webp",
-  alt: "A Fullframe study in coffee, cycling and installation design",
+  subtitle: "The studio behind the work.",
+  overview: "We’re an independent creative studio in Kathmandu. Our team brings strategy, design and production together to make films, websites and campaigns for brands.",
+  image: "/work/fullframe-team-art.webp",
+  alt: "A film strip and lens ring arranged on folded ivory and oxblood paper",
   roles: [
-    { title: "Creative direction", image: "/work/blue-hour-installation.webp", artwork: "Blue Hour" },
-    { title: "Film & photography", image: "/work/ember-roast.webp", artwork: "Ember Roast" },
-    { title: "Design & development", image: "/work/form.webp", artwork: "Form" },
-    { title: "Strategy & campaigns", image: "/work/switchback-cycling.webp", artwork: "Switchback" },
+    { title: "Creative direction", image: "", artwork: "Shape the concept, visual language and story before production begins." },
+    { title: "Film & photography", image: "", artwork: "Plan the shoot, capture the footage and carry it through the edit, colour and sound." },
+    { title: "Design & development", image: "", artwork: "Design identities, websites and campaign assets people can recognise and use." },
+    { title: "Strategy & campaigns", image: "", artwork: "Define the audience, plan where the work runs and measure how it performs." },
   ],
 };
 export type TeamPage = typeof teamPage;

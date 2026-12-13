@@ -399,6 +399,7 @@
   --duration-clip: .65s;
   --size: 2.5rem;
   --gap: 1rem;
+  --search-close-offset: 3.5rem;
   position: fixed;
   top: 1.25rem;
   left: 50%;
@@ -560,6 +561,10 @@
   height: 100%;
   border-radius: 4rem;
   pointer-events: none;
+  transition: translate .35s var(--collins-ease-out-expo);
+}
+.collins-search[data-collapsed="false"] {
+  translate: calc((var(--search-close-offset) - var(--size) * .5 - var(--gap)) / 2);
 }
 
 .collins-search__form {
@@ -618,6 +623,9 @@
 .collins-search__form input::placeholder {
   opacity: 0;
 }
+.collins-search[data-collapsed="true"] .collins-search__form input {
+  visibility: hidden;
+}
 
 @media (hover: none) {
   .collins-search__form input,
@@ -648,7 +656,7 @@
 
 .collins-search__close {
   position: absolute;
-  left: -3.5rem;
+  left: calc(-1 * var(--search-close-offset));
   top: 0;
   display: flex;
   align-items: center;

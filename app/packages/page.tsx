@@ -25,9 +25,9 @@ export default async function PackagesPage() {
         <h2 id="packages-next-title">Need a tailored scope?</h2>
         <p>Prices are indicative. Your quote will confirm deliverables, timing, and any production or third-party costs. You pay ad spend through your own ad account.</p>
       </div>
-      {whatsapp && <a className="studio-pill" href={whatsappLink(whatsapp, "Hi Fullframe Studio! I’d like to discuss a tailored project.")}>
+      <a className="studio-pill" href={whatsapp ? whatsappLink(whatsapp, "Hi Fullframe Studio! I’d like to discuss a tailored project.") : "/contact"}>
         Tell us what you need <Arrow diagonal />
-      </a>}
+      </a>
     </section>
   </main>;
 }

@@ -1,5 +1,4 @@
 import Image from "next/image";
-import { ScrollRevealText } from "@/components/scroll-reveal-text";
 import { pageMetadata } from "@/lib/seo";
 
 import { studioTeam } from "@/lib/cms/catalog";
@@ -18,21 +17,20 @@ export default async function TeamPage() {
       <h1>{team.title}</h1>
       <p className="studio-page-deck">{team.subtitle}</p>
     </header>
-    {team.image && <figure className="studio-team-hero-image">
-      <Image src={team.image} alt={team.alt} fill sizes="(max-width: 1300px) 92vw, 1244px" preload />
-    </figure>}
+    {team.image && <div className="studio-team-hero-image">
+      <Image src={team.image} alt={team.alt} fill sizes="(max-width: 767px) 94vw, 92vw" preload />
+    </div>}
     <section className="studio-page-overview" aria-labelledby="team-overview">
-      <h2 id="team-overview">Overview</h2>
-      <ScrollRevealText text={team.overview} />
+      <h2 id="team-overview">About Fullframe</h2>
+      <p>{team.overview}</p>
     </section>
     {team.roles.length > 0 && <section className="studio-team-directory" aria-labelledby="team-directory">
       <h2 id="team-directory">Behind the work</h2>
       <ul className="studio-team-grid">
-        {team.roles.map((role, index) => <li key={index}>
-          <figure className="studio-team-card">
-            {role.image && <div><Image src={role.image} alt="" fill sizes="(max-width: 767px) 44vw, (max-width: 1099px) 30vw, 295px" /></div>}
-            <figcaption><h3>{role.title}</h3>{role.artwork && <p>{role.artwork}</p>}</figcaption>
-          </figure>
+        {team.roles.map((role, index) => <li key={index} className="studio-team-card">
+          {role.image && <div><Image src={role.image} alt="" fill sizes="(max-width: 479px) 90vw, (max-width: 959px) 44vw, 22vw" /></div>}
+          <h3>{role.title}</h3>
+          {role.artwork && <p>{role.artwork}</p>}
         </li>)}
       </ul>
     </section>}

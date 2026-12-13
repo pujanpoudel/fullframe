@@ -4,19 +4,20 @@ import Link from "next/link";
 import { StudioCaseShelf } from "./studio-case-shelf";
 import { StudioProgramList } from "./studio-program-list";
 import { Arrow } from "./ui";
-import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
 import { motion, useInView, useMotionValueEvent, useScroll, useSpring, useTransform } from "framer-motion";
 import { homepageCopy, type featuredStories, type featuredServices } from "@/content/studio-home";
 import type { Project, StudioContent } from "@/lib/cms/model";
 import { CollinsHeroReel } from "./collins-hero-reel";
 import { usePrefersReducedMotion } from "./collins-media";
 
-function SectionHead({title, description, href, action = "Explore"}: {
-  title: string; description: string; href?: string; action?: string;
+function SectionHead({title, description, href, action = "Explore", actionControl}: {
+  title: string; description: string; href?: string; action?: string; actionControl?: ReactNode;
 }) {
+  const link = href && <Link href={href} className="studio-pill">{action}</Link>;
   return <div className="studio-section-head">
     <h2>{title}</h2><p>{description}</p>
-    {href && <Link href={href} className="studio-pill">{action}</Link>}
+    {actionControl ? <div className="studio-story-actions">{link}{actionControl}</div> : link}
   </div>;
 }
 
@@ -51,12 +52,29 @@ export function StudioProjects({ projects }: { projects: Project[] }) {
   </>;
 }
 
+function storyLuminance(background: string) {
+  const [red, green, blue] = [1, 3, 5].map(offset => {
+    const channel = Number.parseInt(background.slice(offset, offset + 2), 16) / 255;
+    return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+  });
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue;
+}
+
 export function StudioStories({ directory = false, description = homepageCopy.storiesTitle, stories }: { directory?: boolean; description?: string; stories: typeof featuredStories }) {
   const [position, setIndex] = useState(0);
   const index = Math.min(position, Math.max(0, stories.length - 1));
   const [paused, setPaused] = useState(false);
   const [storyLinkFocused, setStoryLinkFocused] = useState(false);
   const [documentVisible, setDocumentVisible] = useState(true);
+  const [imageStatuses, setImageStatuses] = useState(() => new Map<string, "ready" | "failed">());
+  const imageStatus = imageStatuses.get(stories[index]?.image ?? "");
+  const updateImageStatus = useCallback((image: HTMLImageElement | null) => {
+    if (!image?.complete) return;
+    const source = image.getAttribute("src");
+    if (!source) return;
+    const status = image.naturalWidth > 0 ? "ready" : "failed";
+    setImageStatuses(current => current.get(source) === status ? current : new Map(current).set(source, status));
+  }, []);
   const ref = useRef<HTMLElement>(null);
   const backdrop = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { amount: 0.2 });
@@ -82,22 +100,30 @@ export function StudioStories({ directory = false, description = homepageCopy.st
     return () => document.removeEventListener("visibilitychange", update);
   }, []);
 
-  const playing = stories.length > 1 && inView && documentVisible && !paused && !storyLinkFocused && reduced === false;
+  const playing = stories.length > 1 && imageStatus !== undefined && inView && documentVisible &&
+    !paused && !storyLinkFocused && reduced === false;
   function move(direction: number) {
     setIndex(current => (current + direction + stories.length) % stories.length);
   }
-  useEffect(() => {
-    if (!playing) return;
-    const timer = window.setTimeout(() => setIndex(current => (current + 1) % stories.length), 8000);
-    return () => window.clearTimeout(timer);
-  }, [index, playing, stories.length]);
   if (!stories.length) return directory ? null : <section className="studio-section"><SectionHead title="Stories" description={description} href="/blog" action="Read the stories" /></section>;
+  const surface = stories[index].background;
+  const luminance = storyLuminance(surface);
+  const lightContrast = 1.05 / (luminance + 0.05);
+  const darkContrast = (luminance + 0.05) / 0.05;
+  const playbackControl = stories.length > 1 && <button type="button" className="studio-story-playback"
+    aria-label={paused ? "Play slideshow" : "Pause slideshow"} onClick={() => setPaused(value => !value)}>
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="currentColor">
+      <path d={paused ? "M5 3l8 5-8 5z" : "M4.5 3h2v10h-2zm5 0h2v10h-2z"} />
+    </svg>
+  </button>;
   const panel = <section ref={ref} className={directory ? "studio-stories studio-stories-feature" : "studio-stories"} aria-label="Featured stories"
+    data-light-rail={lightContrast >= 3}
     style={{
-      "--story-surface": stories[index].background,
+      "--story-surface": surface,
+      "--story-copy-ink": lightContrast > darkContrast ? "#fff" : "#000",
     } as CSSProperties}>
     {!directory && <div className="studio-stories-copy">
-      <SectionHead title="Stories" description={description} href="/blog" action="Read the stories" />
+      <SectionHead title="Stories" description={description} href="/blog" action="Read the stories" actionControl={playbackControl} />
     </div>}
     {directory && <div className="studio-archive-feature-copy">
       <p>Featured story</p>
@@ -105,14 +131,22 @@ export function StudioStories({ directory = false, description = homepageCopy.st
         {stories[index].title} <Arrow diagonal />
       </Link></h2>
     </div>}
-    <div className="studio-story-media">
-      {stories.map((story, i) => <img key={story.slug} src={story.image} alt={story.alt}
+    <div className="studio-story-media" aria-busy={imageStatus === undefined}>
+      {stories.map((story, i) => <img key={`${story.slug}:${story.image}`} src={story.image} alt={story.alt}
         loading={directory && i === 0 ? "eager" : "lazy"} decoding="async"
-        aria-hidden={index !== i} data-active={index === i} />)}
-      {stories.length > 1 && <div className="studio-story-hit-areas">
-        <button aria-label="Previous story" onClick={() => move(-1)} />
-        <button aria-label={paused ? "Play slideshow" : "Pause slideshow"} aria-pressed={paused} onClick={() => setPaused(p => !p)} />
-        <button aria-label="Next story" onClick={() => move(1)} />
+        ref={updateImageStatus} onLoad={event => updateImageStatus(event.currentTarget)}
+        onError={event => updateImageStatus(event.currentTarget)}
+        aria-hidden={index !== i || imageStatuses.get(story.image) === "failed"} data-active={index === i} />)}
+      {imageStatus === undefined && <div className="studio-story-placeholder studio-story-skeleton" aria-hidden="true" />}
+      {imageStatus === "failed" && <div className="studio-story-placeholder" role="status">Image unavailable</div>}
+      {stories.length > 1 && <div className="studio-story-controls" role="group" aria-label="Slideshow controls"
+        onKeyDown={event => {
+          if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+          event.preventDefault();
+          move(event.key === "ArrowLeft" ? -1 : 1);
+        }}>
+        <button type="button" aria-label="Previous story" onClick={() => move(-1)}><span><Arrow /></span></button>
+        <button type="button" aria-label="Next story" onClick={() => move(1)}><span><Arrow /></span></button>
       </div>}
       {!directory && <Link key={index} className="studio-pill studio-story-link" href={`/blog/${stories[index].slug}`} scroll={false}
         onFocus={() => setStoryLinkFocused(true)} onBlur={() => setStoryLinkFocused(false)}>
@@ -120,9 +154,14 @@ export function StudioStories({ directory = false, description = homepageCopy.st
         <Arrow />
       </Link>}
     </div>
-    {stories.length > 1 && <div className="studio-story-nav" role="group" aria-label="Choose a story">
-      {stories.map((story, i) => <button key={story.slug} aria-label={story.title} aria-pressed={index === i}
-        onClick={() => setIndex(i)}><span className={index === i ? "story-progress" : undefined} data-playing={playing} /></button>)}
+    {stories.length > 1 && <div className="studio-story-nav" role="group" aria-label="Story playback">
+      {stories.map((story, i) => <button key={story.slug} type="button" className="studio-story-step" aria-label={story.title} aria-pressed={index === i}
+        onClick={() => setIndex(i)}>
+        {index === i && <span className="story-progress" data-playing={playing} onAnimationEnd={() => {
+          if (playing) move(1);
+        }} />}
+      </button>)}
+      {directory && playbackControl}
     </div>}
   </section>;
   return directory ? panel : <div className="studio-stories-backdrop" ref={backdrop}>{panel}</div>;
