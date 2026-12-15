@@ -3,7 +3,7 @@ import { site } from "@/content/site";
 import { whatsappNumber } from "@/lib/contact-config";
 import { readSiteContent } from "@/lib/cms/site-content";
 import { studioPackages, studioServices } from "@/lib/cms/catalog";
-import { whatsappLink } from "@/lib/whatsapp";
+import { formatPhoneNumber, whatsappLink } from "@/lib/whatsapp";
 import { Arrow, Cta } from "./ui";
 
 export async function Contact({ enquiry }: { enquiry: Record<string, string | string[] | undefined> }) {
@@ -35,7 +35,7 @@ export async function Contact({ enquiry }: { enquiry: Record<string, string | st
         <Cta href={whatsappLink(number, message)} variant="button" source="contact_whatsapp">
           Message on WhatsApp <Arrow diagonal />
         </Cta>
-        <Cta href={`tel:+${number}`} variant="outline" source="contact_call">Call us</Cta>
+        <Cta href={`tel:+${number}`} variant="outline" source="contact_call">Call {formatPhoneNumber(number)}</Cta>
       </div> : <p className="studio-contact-unavailable">WhatsApp and phone contact are currently unavailable.</p>}
     </div>
   </main>;

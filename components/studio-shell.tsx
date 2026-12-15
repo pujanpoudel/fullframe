@@ -6,6 +6,8 @@ import { useEffect, useRef, useState } from "react";
 import { StudioWordmark } from "./studio-wordmark";
 import { studioNavigation } from "@/content/studio-home";
 import { AnalyticsPreferences } from "./analytics";
+import { track } from "@/lib/analytics";
+import { formatPhoneNumber, whatsappLink } from "@/lib/whatsapp";
 
 function FooterEmail({ email }: { email: string }) {
   const [copied, setCopied] = useState(false);
@@ -27,10 +29,11 @@ function FooterEmail({ email }: { email: string }) {
   </button>;
 }
 
-export function StudioShell({ children, socials, featured, invitation, email }: {
+export function StudioShell({ children, socials, featured, invitation, email, phone }: {
   children: React.ReactNode;
   invitation: string;
   email: string;
+  phone: string;
   socials: { label: string; url: string }[];
   featured: { slug: string; title: string; image: string; alt: string }[];
 }) {
@@ -197,9 +200,19 @@ export function StudioShell({ children, socials, featured, invitation, email }: 
           <div className="studio-footer-center">
             <h2 className="studio-footer-invitation">{invitation}</h2>
             <div className="studio-footer-actions">
-              <Link className="studio-footer-primary" href="/contact">Start a project</Link>
-              {email ? <FooterEmail email={email} /> : <Link className="studio-footer-secondary" href="/packages">See packages</Link>}
+              <Link className="studio-footer-primary" href="/contact"
+                onClick={() => track("cta_click", { source: "footer_start_project" })}>Start a project</Link>
+              {phone
+                ? <a className="studio-footer-secondary" href={whatsappLink(phone, "Hi Fullframe Studio! I’d like to start a project.")}
+                  target="_blank" rel="noopener noreferrer" onClick={() => track("cta_click", { source: "footer_whatsapp" })}>
+                  WhatsApp us</a>
+                : !email && <Link className="studio-footer-secondary" href="/packages">See packages</Link>}
             </div>
+            {(phone || email) && <div className="studio-footer-contact">
+              {phone && <a href={`tel:+${phone}`} onClick={() => track("cta_click", { source: "footer_call" })}>
+                Call {formatPhoneNumber(phone)}</a>}
+              {email && <FooterEmail email={email} />}
+            </div>}
           </div>
           <div className="studio-footer-base">
             <Link className="studio-footer-logo" href="/"><StudioWordmark inverse /></Link>
