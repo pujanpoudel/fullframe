@@ -207,19 +207,18 @@ export function StudioShell({ children, socials, featured, invitation, email, ph
                   target="_blank" rel="noopener noreferrer" onClick={() => track("cta_click", { source: "footer_whatsapp" })}>
                   WhatsApp us</a>
                 : !email && <Link className="studio-footer-secondary" href="/packages">See packages</Link>}
+              {phone && <a className="studio-footer-secondary" href={`tel:+${phone}`}
+                aria-label={`Call ${formatPhoneNumber(phone)}`} title={formatPhoneNumber(phone)}
+                onClick={() => track("cta_click", { source: "footer_call" })}>Call directly</a>}
             </div>
-            {(phone || email) && <div className="studio-footer-contact">
-              {phone && <a href={`tel:+${phone}`} onClick={() => track("cta_click", { source: "footer_call" })}>
-                Call {formatPhoneNumber(phone)}</a>}
-              {email && <FooterEmail email={email} />}
-            </div>}
+            {email && <div className="studio-footer-contact"><FooterEmail email={email} /></div>}
           </div>
           <div className="studio-footer-base">
             <Link className="studio-footer-logo" href="/"><StudioWordmark inverse /></Link>
             <nav aria-label="Footer navigation" data-has-active={hasActiveFooterLink}>{footerNavigation.map(({ label, href }) =>
               <Link key={href} href={href} aria-current={pathname === href || pathname.startsWith(`${href}/`) ? "page" : undefined}>{label}</Link>
             )}</nav>
-            <div>{socials.map(({ label, url }) => <a key={label} href={url}>{label}</a>)}
+            <div>{socials.map(({ label, url }) => <a key={label} href={url} target="_blank" rel="noopener noreferrer">{label}</a>)}
               <AnalyticsPreferences /></div>
           </div>
         </div>
@@ -262,7 +261,7 @@ export function StudioShell({ children, socials, featured, invitation, email, ph
           </div>
           {socials.length > 0 && (
             <div className="studio-menu-links">
-              {socials.map(({ label, url }) => <a key={label} href={url}>{label}</a>)}
+              {socials.map(({ label, url }) => <a key={label} href={url} target="_blank" rel="noopener noreferrer">{label}</a>)}
             </div>
           )}
         </footer>
