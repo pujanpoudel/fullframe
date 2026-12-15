@@ -1,7 +1,7 @@
 export const socialPlatforms = [
-  { key: "instagram", label: "Instagram", domain: "instagram.com" },
-  { key: "tiktok", label: "TikTok", domain: "tiktok.com" },
-  { key: "facebook", label: "Facebook", domain: "facebook.com" },
+  { key: "instagram", label: "Instagram", domain: "instagram.com", profile: "https://www.instagram.com/fullframe.studio" },
+  { key: "tiktok", label: "TikTok", domain: "tiktok.com", profile: "https://www.tiktok.com/@fullframe.studio" },
+  { key: "facebook", label: "Facebook", domain: "facebook.com", profile: "https://www.facebook.com/fullframe.studio.np" },
 ] as const;
 
 type Platform = (typeof socialPlatforms)[number]["key"];
@@ -19,8 +19,8 @@ export function validSocialProfile(value: unknown, domain: string) {
 }
 
 export function footerSocialLinks(profiles?: SocialProfiles) {
-  return socialPlatforms.map(({ key, label, domain }) => {
+  return socialPlatforms.map(({ key, label, domain, profile }) => {
     const url = profiles?.[key];
-    return { label, url: url && validSocialProfile(url, domain) ? new URL(url.trim()).href : `https://www.${domain}/` };
+    return { label, url: url && validSocialProfile(url, domain) ? new URL(url.trim()).href : profile };
   });
 }
