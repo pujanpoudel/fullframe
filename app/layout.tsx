@@ -21,7 +21,7 @@ const mono = localFont({ src: "./fonts/jetbrains-mono.woff2", weight: "100 800",
 
 export const metadata: Metadata = {
   metadataBase: siteUrl,
-  title: { default: `${site.name} — Creative & Growth Studio in Kathmandu`, template: `%s | ${site.name}` },
+  title: { default: `${site.name} — Creative Studio in Kathmandu`, template: `%s | ${site.name}` },
   description: site.description,
   robots: { index: indexable, follow: indexable },
   openGraph: { type: "website", siteName: site.name, title: site.name, description: site.description },

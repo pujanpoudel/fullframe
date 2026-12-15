@@ -1,6 +1,6 @@
 export const site = {
   name: "Fullframe Studio",
-  description: "Full-service digital marketing agency in Kathmandu for video, social media, paid ads, websites, SEO, branding and marketing analytics.",
+  description: "Creative studio in Kathmandu making brand films, photography, identities and websites, with the social, paid ads and SEO to get them seen.",
   location: "Kathmandu, Nepal",
   nav: [
     ["Services", "/services"], ["Projects", "/work"], ["Packages", "/packages"],

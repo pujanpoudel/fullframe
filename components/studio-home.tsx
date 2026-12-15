@@ -196,9 +196,8 @@ export function StudioHome({ content, stories, programs, serviceCount }: { conte
     </section>
     <CollinsHeroReel src={content.reel} poster={content.reelPoster} heroRef={heroRef} />
     <section className="studio-section studio-programs">
-      <SectionHead title="Services" description={content.programsTitle} href="/services" action="Explore services" />
+      <SectionHead title="Services" description={content.programsTitle} href="/services" action={`All ${serviceCount} services`} />
       <StudioProgramList programs={programs} />
-      <Link className="studio-underlink" href="/services">All services ({serviceCount}) <span aria-hidden="true">→</span></Link>
     </section>
     <div ref={caseSection}>
       <StudioCaseShelf projects={content.projects} description={content.projectsTitle} />
