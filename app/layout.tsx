@@ -6,6 +6,7 @@ import { StudioShell } from "@/components/studio-shell";
 import { storyHighlights } from "@/lib/cms/catalog";
 import { footerSocialLinks } from "@/lib/social-links";
 import { site } from "@/content/site";
+import { contactEmail } from "@/lib/contact-config";
 import { indexable, organization, serializeSchema, siteUrl } from "@/lib/seo";
 import "./globals.css";
 import "./studio.css";
@@ -44,7 +45,8 @@ export default async function RootLayout({
           <button type="submit" name="mode" value="exit">Exit preview</button>
         </form>
       </>}
-      <StudioShell socials={footerSocialLinks(content.socialProfiles)} featured={storyHighlights(content).slice(0, 3)}>{children}</StudioShell>
+      <StudioShell socials={footerSocialLinks(content.socialProfiles)} featured={storyHighlights(content).slice(0, 3)}
+        invitation={content.contactTitle} email={contactEmail()}>{children}</StudioShell>
       {sheet}
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeSchema(organization) }} />
       <Analytics />

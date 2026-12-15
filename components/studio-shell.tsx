@@ -7,8 +7,30 @@ import { StudioWordmark } from "./studio-wordmark";
 import { studioNavigation } from "@/content/studio-home";
 import { AnalyticsPreferences } from "./analytics";
 
-export function StudioShell({ children, socials, featured }: {
+function FooterEmail({ email }: { email: string }) {
+  const [copied, setCopied] = useState(false);
+  useEffect(() => {
+    if (!copied) return;
+    const timer = setTimeout(() => setCopied(false), 2400);
+    return () => clearTimeout(timer);
+  }, [copied]);
+  return <button type="button" className="studio-footer-email" aria-label={copied ? "Email copied" : `Copy ${email}`}
+    onClick={async () => {
+      try {
+        await navigator.clipboard.writeText(email);
+        setCopied(true);
+      } catch {
+        window.location.href = `mailto:${email}`;
+      }
+    }}>
+    <span aria-live="polite">{copied ? "Email copied" : email}</span>
+  </button>;
+}
+
+export function StudioShell({ children, socials, featured, invitation, email }: {
   children: React.ReactNode;
+  invitation: string;
+  email: string;
   socials: { label: string; url: string }[];
   featured: { slug: string; title: string; image: string; alt: string }[];
 }) {
@@ -27,7 +49,8 @@ export function StudioShell({ children, socials, featured }: {
   const menu = useRef<HTMLElement>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [headerHidden, setHeaderHidden] = useState(false);
-  const hasActiveFooterLink = studioNavigation.some(({ href }) => pathname === href || pathname.startsWith(`${href}/`));
+  const footerNavigation = [...studioNavigation, { href: "/packages", label: "Packages" }, { href: "/team", label: "Team" }];
+  const hasActiveFooterLink = footerNavigation.some(({ href }) => pathname === href || pathname.startsWith(`${href}/`));
   const standalone = pathname === "/admin" || pathname.startsWith("/admin/");
 
   useEffect(() => {
@@ -172,17 +195,17 @@ export function StudioShell({ children, socials, featured }: {
       <footer className="studio-footer" id="studio-contact" ref={footer}>
         <div className="studio-footer-panel">
           <div className="studio-footer-center">
-            <nav aria-label="Footer navigation" data-has-active={hasActiveFooterLink}>{studioNavigation.map(({ label, href }) =>
-              <Link key={href} href={href} aria-current={pathname === href || pathname.startsWith(`${href}/`) ? "page" : undefined}>{label}</Link>
-            )}</nav>
+            <h2 className="studio-footer-invitation">{invitation}</h2>
             <div className="studio-footer-actions">
-              <Link className="studio-footer-primary" href="/packages">Start a project</Link>
-              <Link href="/team">Team</Link>
-              <Link href="/contact">Contact</Link>
+              <Link className="studio-footer-primary" href="/contact">Start a project</Link>
+              {email ? <FooterEmail email={email} /> : <Link className="studio-footer-secondary" href="/packages">See packages</Link>}
             </div>
           </div>
           <div className="studio-footer-base">
             <Link className="studio-footer-logo" href="/"><StudioWordmark inverse /></Link>
+            <nav aria-label="Footer navigation" data-has-active={hasActiveFooterLink}>{footerNavigation.map(({ label, href }) =>
+              <Link key={href} href={href} aria-current={pathname === href || pathname.startsWith(`${href}/`) ? "page" : undefined}>{label}</Link>
+            )}</nav>
             <div>{socials.map(({ label, url }) => <a key={label} href={url}>{label}</a>)}
               <AnalyticsPreferences /></div>
           </div>
@@ -220,9 +243,9 @@ export function StudioShell({ children, socials, featured }: {
         )}
         <footer className="studio-menu-footer" aria-label="Menu footer">
           <div className="studio-menu-links">
-            <Link className="studio-pill" href="/packages" onClick={() => setMenuOpen(false)}>Start a project</Link>
+            <Link className="studio-pill" href="/contact" onClick={() => setMenuOpen(false)}>Start a project</Link>
+            <Link href="/packages" onClick={() => setMenuOpen(false)}>Packages</Link>
             <Link href="/team" onClick={() => setMenuOpen(false)}>Team</Link>
-            <Link href="/contact" onClick={() => setMenuOpen(false)}>Contact</Link>
           </div>
           {socials.length > 0 && (
             <div className="studio-menu-links">
