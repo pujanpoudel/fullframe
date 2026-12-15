@@ -951,6 +951,50 @@ html:has(.studio-home[data-dark=true]) { --studio-dark-amount: 100%; }
 }
 .pricing-call:is(:hover, :focus-visible) { text-decoration: underline; text-underline-offset: .2em; }
 .pricing-empty { color: var(--muted); }
+.wedding-quote {
+  display: grid;
+  gap: 1.5rem;
+  margin-top: clamp(2.5rem, 6vw, 5rem);
+  border-top: 1px solid var(--rule);
+  padding-top: clamp(1.5rem, 3vw, 2.5rem);
+}
+.wedding-quote h2 { font-size: clamp(2rem, 3.5vw, 3rem); line-height: 1.05; }
+.wedding-quote header p { margin-top: .5rem; color: var(--muted); font-size: .9rem; }
+.wedding-quote-body {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+  gap: 1rem;
+  align-items: start;
+}
+.wedding-quote-options { display: grid; gap: 1.5rem; }
+.wedding-quote-options legend { margin-bottom: .6rem; color: var(--muted); font-size: .8125rem; }
+.wedding-quote-summary {
+  display: grid;
+  gap: 1rem;
+  padding: clamp(1.125rem, 2.5vw, 2rem);
+  border-radius: 1rem;
+  --bg: var(--studio-footer-dark);
+  --fg: #f8f8f7;
+  --muted: #ded3cb;
+  --rule: #f8f8f750;
+  background: var(--bg);
+  color: var(--fg);
+}
+.wedding-quote-summary .pricing-card-price { min-height: 0; }
+.wedding-quote-summary ul {
+  display: grid;
+  gap: .55rem;
+  border-top: 1px solid var(--rule);
+  padding-top: 1rem;
+  list-style: none;
+  font-size: .875rem;
+}
+.wedding-quote-summary li { display: grid; grid-template-columns: .4rem minmax(0, 1fr); gap: .65rem; }
+.wedding-quote-summary li::before { content: ""; width: .3rem; height: .3rem; margin-top: .55em; background: currentColor; border-radius: 50%; }
+.wedding-quote-note { color: var(--muted); font-size: .8125rem; }
+@media (max-width: 767px) {
+  .wedding-quote-body { grid-template-columns: minmax(0, 1fr); }
+}
 .studio-packages-next {
   display: grid;
   justify-items: center;

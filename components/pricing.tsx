@@ -7,6 +7,7 @@ import { site } from "@/content/site";
 import { track } from "@/lib/analytics";
 import { whatsappLink } from "@/lib/whatsapp";
 import { Arrow } from "./ui";
+import { WeddingQuote } from "./wedding-quote";
 
 const pricing = site.pricing;
 const billingOptions = [["monthly", pricing.monthly], ["project", pricing.project]] as const;
@@ -78,5 +79,6 @@ export function Pricing({ whatsapp, packages }: { whatsapp: string; packages: Ti
         </article>;
       })}
     </section>
+    {billing === "project" && <WeddingQuote currency={currency} whatsapp={whatsapp} />}
   </>;
 }
