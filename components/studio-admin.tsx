@@ -6,6 +6,8 @@ import { AdminListRow, AdminMediaPreview, type AdminPageSummary } from "./studio
 import { AdminMediaPicker, AdminMediaUpload, type MediaAsset, type MediaSelection, type UploadResult } from "./studio-admin-upload";
 import { AdminLoading } from "./studio-admin-loading";
 import { StudioAdminAnalytics } from "./studio-admin-analytics";
+import { StudioAdminSecurity } from "./studio-admin-security";
+import { startAuthentication, WebAuthnError } from "@simplewebauthn/browser";
 import { uploadMedia } from "@/lib/cms/upload-client";
 import { MAX_PHOTO_BYTES, MAX_VIDEO_BYTES } from "@/lib/cms/upload-limits";
 import { demoWhatsAppNumber, normalizeWhatsAppNumber } from "@/lib/whatsapp";
@@ -16,7 +18,7 @@ import { pendingPublishSections, publishOptions, type PublishScope } from "@/lib
 import type { StudioVersion } from "@/lib/cms/publishing";
 import type { readWorkspace } from "@/lib/cms/store";
 import type { Project, StudioContent } from "@/lib/cms/model";
-const navSections = ["Overview", "Pages", "Projects", ...catalogSections, "Media library", "Contact settings", "Version history"] as const;
+const navSections = ["Overview", "Pages", "Projects", ...catalogSections, "Media library", "Contact settings", "Version history", "Security"] as const;
 type Section = typeof navSections[number];
 const defaultScope: Partial<Record<Section, PublishScope>> = {
   Pages: "home", Projects: "projects", Stories: "stories", Team: "team", Services: "services",
@@ -68,6 +70,9 @@ export function StudioAdmin({ initial, pageSummaries }: { initial: Workspace | n
   }, [confirmation]);
   const [username, setUsername] = useState("");
   const [password,setPassword] = useState("");
+  const [loginStep, setLoginStep] = useState<"password" | "code">("password");
+  const [code, setCode] = useState("");
+  const [hasTotp, setHasTotp] = useState(true);
   const [message,setMessage] = useState("");
   const [operation, setOperation] = useState<{ label: string; progress?: number | null } | null>(null);
   const busy = operation !== null;
@@ -105,22 +110,70 @@ export function StudioAdmin({ initial, pageSummaries }: { initial: Workspace | n
     return () => controller.abort();
   }, [signedIn]);
   useEffect(() => { const warn = (e:BeforeUnloadEvent) => { if (dirty) e.preventDefault(); }; window.addEventListener("beforeunload",warn); return () => window.removeEventListener("beforeunload",warn); },[dirty]);
+  async function enterStudio() {
+    setOperation({ label: "Loading your workspace…" });
+    const response = await fetch("/api/admin/content?workspace");
+    if (!response.ok) throw new Error("Could not load the studio.");
+    const loaded: Workspace = await response.json();
+    setWorkspace(loaded);
+    setContent(loaded.draft);
+    setPassword("");
+    setCode("");
+    setLoginStep("password");
+  }
   async function login(e:React.FormEvent) {
     e.preventDefault();setOperation({ label: "Signing in…" });setMessage("");
     try {
       const session = await fetch("/api/admin/session", {
         method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ username: username.trim(), password }),
       });
-      if (!session.ok) throw new Error((await session.json()).error);
-      setOperation({ label: "Loading your workspace…" });
-      const response = await fetch("/api/admin/content?workspace");
-      if (!response.ok) throw new Error("Could not load the studio.");
-      const loaded: Workspace = await response.json();
-      setWorkspace(loaded);
-      setContent(loaded.draft);
-      setPassword("");
+      const result = await session.json();
+      if (!session.ok) throw new Error(result.error);
+      if (result.mfa) {
+        setHasTotp(result.totp);
+        setPassword("");
+        setLoginStep("code");
+        return;
+      }
+      await enterStudio();
     }
     catch(e) {setMessage((e as Error).message);}finally{setOperation(null);}
+  }
+  async function verifyCode(e: React.FormEvent) {
+    e.preventDefault(); setOperation({ label: "Checking your code…" }); setMessage("");
+    try {
+      const response = await fetch("/api/admin/session/code", {
+        method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ code: code.trim() }),
+      });
+      const result = await response.json();
+      if (!response.ok) {
+        if (response.status === 401 && /timed out/.test(result.error)) setLoginStep("password");
+        throw new Error(result.error);
+      }
+      await enterStudio();
+      if (result.usedRecoveryCode) {
+        setSection("Security");
+        setMessage("You signed in with a recovery code, which is now used up. Check how many you have left.");
+      }
+    } catch (e) { setMessage((e as Error).message); } finally { setOperation(null); }
+  }
+  async function passkeyLogin() {
+    setOperation({ label: "Waiting for your passkey…" }); setMessage("");
+    const post = (body: object) => fetch("/api/admin/session/passkey", {
+      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+    });
+    try {
+      const options = await post({});
+      const optionsJSON = await options.json();
+      if (!options.ok) throw new Error(optionsJSON.error);
+      const response = await startAuthentication({ optionsJSON });
+      const verified = await post({ response });
+      if (!verified.ok) throw new Error((await verified.json()).error);
+      await enterStudio();
+    } catch (e) {
+      const cancelled = e instanceof WebAuthnError || (e as Error).name === "NotAllowedError";
+      setMessage(cancelled ? "Passkey sign-in was cancelled." : (e as Error).message);
+    } finally { setOperation(null); }
   }
   async function save(publish?: PublishScope) {
     if (!content || !workspace || busy) return false;
@@ -252,19 +305,33 @@ export function StudioAdmin({ initial, pageSummaries }: { initial: Workspace | n
   if (!content) return <>
     <main id="main" className="admin-login" inert={busy} aria-busy={busy}>
       <Link href="/" className="studio-wordmark"><StudioWordmark /></Link>
-      <form onSubmit={login}>
+      {loginStep === "password" ? <form onSubmit={login}>
         <h1>Studio admin</h1>
         <p>Sign in to manage your studio’s website.</p>
+        <button type="button" className="admin-primary" disabled={busy} onClick={() => void passkeyLogin()}>Sign in with a passkey</button>
+        <p className="admin-login-divider"><span>or use your password</span></p>
         <label>Username
           <input name="username" autoComplete="username" autoCapitalize="none" required value={username} onChange={event => setUsername(event.target.value)} />
         </label>
         <label>Admin password
           <input name="password" type="password" autoComplete="current-password" required value={password} onChange={event => setPassword(event.target.value)} />
         </label>
-        <button className="admin-primary" disabled={busy}>Enter studio</button>
+        <button className="admin-secondary" disabled={busy}>Continue</button>
         <p role="status">{message}</p>
         <Link href="/">Back to website</Link>
-      </form>
+      </form> : <form onSubmit={verifyCode}>
+        <h1>One more step</h1>
+        <p>{hasTotp
+          ? "Enter the 6-digit code from your authenticator app, or one of your recovery codes."
+          : "Enter one of your recovery codes, or go back and sign in with your passkey."}</p>
+        <label>{hasTotp ? "Code" : "Recovery code"}
+          <input name="code" autoComplete="one-time-code" inputMode={hasTotp ? "numeric" : "text"} autoCapitalize="none" spellCheck={false}
+            required autoFocus maxLength={40} value={code} onChange={event => setCode(event.target.value)} />
+        </label>
+        <button className="admin-primary" disabled={busy}>Verify and enter</button>
+        <p role="status">{message}</p>
+        <button type="button" className="admin-text-button" onClick={() => { setLoginStep("password"); setCode(""); setMessage(""); }}>Start over</button>
+      </form>}
     </main>
     {loading}
   </>;
@@ -517,6 +584,9 @@ export function StudioAdmin({ initial, pageSummaries }: { initial: Workspace | n
                 title: "Remove this item?", details: `“${title}” will be removed from the draft. Publish this section to update the website.`,
                 action: "Remove item", cancel: "Keep item", run,
               })} />}
+
+          {section === "Security" && <StudioAdminSecurity confirm={(title, details, action, run) =>
+            setConfirmation({ title, details, action, cancel: "Cancel", run })} />}
 
           {section === "Version history" && <>
             <p>Restore the website to how it looked before a publish or restore. Your draft stays available.</p>
