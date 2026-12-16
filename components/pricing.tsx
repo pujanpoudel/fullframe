@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import type { Tier, Billing, Currency } from "@/content/packages";
 import { site } from "@/content/site";
 import { track } from "@/lib/analytics";
@@ -62,11 +62,11 @@ export function Pricing({ whatsapp, packages }: { whatsapp: string; packages: Ti
             <h2>{tier.name}</h2>
             {tier.featured && <span>Recommended</span>}
           </header>
-          {price ? <p className="pricing-card-price"><span>{pricing.from}</span> <strong>{price}</strong> <span>{cadence}</span></p>
+          {price ? <p className="pricing-card-price" key={`${billing}-${currency}`}><span>{pricing.from}</span> <strong>{price}</strong> <span>{cadence}</span></p>
             : <p className="pricing-card-price"><strong>{pricing.custom}</strong></p>}
-          <p className="pricing-card-audience">{scope.audience}</p>
-          {scope.includes.length > 0 && <ul aria-label={`Included in ${tier.name}`}>
-            {scope.includes.map((item, index) => <li key={index}>{item}</li>)}
+          <p className="pricing-card-audience" key={`audience-${billing}`}>{scope.audience}</p>
+          {scope.includes.length > 0 && <ul aria-label={`Included in ${tier.name}`} key={`includes-${billing}`}>
+            {scope.includes.map((item, index) => <li key={index} style={{ "--i": index } as CSSProperties}>{item}</li>)}
           </ul>}
           <div className="pricing-card-actions">
             {whatsapp ? <>

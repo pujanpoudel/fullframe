@@ -170,24 +170,36 @@ export function StudioStories({ directory = false, description = homepageCopy.st
 export function StudioHome({ content, stories, programs, serviceCount }: { content: StudioContent; stories: typeof featuredStories; programs: typeof featuredServices; serviceCount: number }) {
   const heroRef = useRef<HTMLElement>(null);
   const caseSection = useRef<HTMLDivElement>(null);
-  const [dark, setDark] = useState(false);
   const reduced = usePrefersReducedMotion();
   const { scrollYProgress: heroScroll } = useScroll({ target: heroRef, offset: ["start start", "end start"] });
   const smoothHero = useSpring(heroScroll, { stiffness: 180, damping: 30, mass: 0.3 });
   const introY = useTransform(smoothHero, [0, 0.7], [0, -64]);
 
-  useEffect(() => {
-    const section = caseSection.current;
-    if (!section) return;
-
-    const observer = new IntersectionObserver(([entry]) => {
-      setDark(entry.isIntersecting || entry.boundingClientRect.top < 0);
-    }, { rootMargin: "0px 0px -50% 0px" });
-    observer.observe(section);
-    return () => observer.disconnect();
+  // Light to dark follows the scroll: the blend starts as the work shelf enters the bottom of the screen
+  // and finishes once its top passes a third of the way up, so the page dims gradually instead of flipping.
+  const { scrollYProgress: darkScroll } = useScroll({ target: caseSection, offset: ["start 100%", "start 30%"] });
+  const darkSpring = useSpring(darkScroll, { stiffness: 70, damping: 22, mass: 0.6, restDelta: 0.0005 });
+  const paintDark = useCallback((progress: number) => {
+    const eased = progress * progress * (3 - 2 * progress); // smoothstep: soft at both ends
+    const root = document.documentElement;
+    root.style.setProperty("--studio-dark-amount", `${(eased * 100).toFixed(2)}%`);
+    // A small dead zone stops the ink flickering when scrolling stops right at the midpoint.
+    if (eased > 0.55) root.dataset.studioInk = "light";
+    else if (eased < 0.45) delete root.dataset.studioInk;
   }, []);
+  useMotionValueEvent(darkSpring, "change", value => { if (!reduced) paintDark(value); });
+  useMotionValueEvent(darkScroll, "change", value => { if (reduced) paintDark(value); });
+  useEffect(() => {
+    // Start from the right shade when the page opens mid-scroll (back navigation, reload).
+    paintDark(darkScroll.get());
+    darkSpring.jump(darkScroll.get());
+    return () => {
+      document.documentElement.style.removeProperty("--studio-dark-amount");
+      delete document.documentElement.dataset.studioInk;
+    };
+  }, [darkScroll, darkSpring, paintDark]);
 
-  return <main id="main" className="studio-home" data-dark={dark}>
+  return <main id="main" className="studio-home">
     <section className="studio-hero" ref={heroRef}>
       <h1>{content.headline}</h1>
       <motion.div className="studio-intro-scroll" style={reduced ? undefined : { y: introY }}>

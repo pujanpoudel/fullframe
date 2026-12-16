@@ -1,7 +1,8 @@
 "use client";
 
 import Link from "next/link";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { animate, useReducedMotion } from "framer-motion";
 import { weddings, type Currency } from "@/content/packages";
 import { track } from "@/lib/analytics";
 import { whatsappLink } from "@/lib/whatsapp";
@@ -23,6 +24,22 @@ export function WeddingQuote({ currency, whatsapp }: { currency: Currency; whats
     ? `NPR ${npr.toLocaleString("en-US")}`
     : `USD ${roundTo(npr / weddings.usdRate, 5).toLocaleString("en-US")}`;
   const price = format(totalNpr);
+
+  // The total counts smoothly to its new value instead of jumping.
+  const reduce = useReducedMotion();
+  const [shownNpr, setShownNpr] = useState(totalNpr);
+  const shownRef = useRef(totalNpr);
+  useEffect(() => {
+    if (reduce) { shownRef.current = totalNpr; setShownNpr(totalNpr); return; }
+    const controls = animate(shownRef.current, totalNpr, {
+      duration: 0.7, ease: [0.19, 1, 0.22, 1],
+      onUpdate: value => { shownRef.current = value; setShownNpr(value); },
+    });
+    return () => controls.stop();
+  }, [totalNpr, reduce]);
+  const shownPrice = Math.abs(shownNpr - totalNpr) < 1 ? price : currency === "NPR"
+    ? `NPR ${(Math.round(shownNpr / 100) * 100).toLocaleString("en-US")}`
+    : `USD ${Math.round(shownNpr / weddings.usdRate).toLocaleString("en-US")}`;
 
   const toggle = (list: string[], set: (next: string[]) => void, id: string) =>
     set(list.includes(id) ? list.filter(item => item !== id) : [...list, id]);
@@ -77,7 +94,7 @@ export function WeddingQuote({ currency, whatsapp }: { currency: Currency; whats
       </div>
       <aside className="wedding-quote-summary" aria-live="polite">
         {empty ? <p className="pricing-card-price"><strong>Pick an event</strong></p>
-          : <p className="pricing-card-price"><span>From</span> <strong>{price}</strong> <span>for {chosenEvents.length} {chosenEvents.length === 1 ? "event" : "events"}</span></p>}
+          : <p className="pricing-card-price"><span>From</span> <strong className="wedding-quote-total"><span aria-hidden="true">{shownPrice}</span><span className="sr-only">{price}</span></strong> <span>for {chosenEvents.length} {chosenEvents.length === 1 ? "event" : "events"}</span></p>}
         <ul aria-label="Included in your wedding quote">
           {chosenEvents.map(item => <li key={item.id}>{item.name}: {item.detail}</li>)}
           {chosenExtras.map(item => <li key={item.id}>{item.name}: {item.detail}</li>)}

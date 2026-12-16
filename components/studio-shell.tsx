@@ -6,6 +6,7 @@ import { useEffect, useRef, useState } from "react";
 import { StudioWordmark } from "./studio-wordmark";
 import { studioNavigation } from "@/content/studio-home";
 import { AnalyticsPreferences } from "./analytics";
+import { StudioReveal } from "./studio-reveal";
 import { track } from "@/lib/analytics";
 import { formatPhoneNumber, whatsappLink } from "@/lib/whatsapp";
 
@@ -194,6 +195,7 @@ export function StudioShell({ children, socials, featured, invitation, email, ph
     <div ref={headerBackdrop} className="studio-header-backdrop" aria-hidden="true" />
     <div ref={stage} className="studio-stage" inert={menuOpen}>
       <div className="studio-route" data-theme={dark ? "dark" : undefined} key={routeKey}>{children}</div>
+      <StudioReveal />
 
       <footer className="studio-footer" id="studio-contact" ref={footer}>
         <div className="studio-footer-panel">
