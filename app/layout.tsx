@@ -27,6 +27,8 @@ export const metadata: Metadata = {
   robots: { index: indexable, follow: indexable },
   openGraph: { type: "website", siteName: site.name, title: site.name, description: site.description },
   twitter: { card: "summary_large_image" },
+  // Search Console's HTML-tag check: set GOOGLE_SITE_VERIFICATION in Vercel to the code Google gives.
+  ...(process.env.GOOGLE_SITE_VERIFICATION ? { verification: { google: process.env.GOOGLE_SITE_VERIFICATION } } : {}),
 };
 
 export default async function RootLayout({
