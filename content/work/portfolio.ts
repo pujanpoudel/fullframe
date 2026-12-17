@@ -46,9 +46,11 @@ export function relatedPortfolioProjects(project: Project, projects: readonly Pr
     examples.add(key);
     return true;
   });
+  // Show every film for the brand; fall back to a short list of similar work.
   return {
-    heading: sameBrand.length ? "Other work for this brand" : "Similar projects",
-    projects: related.slice(0, 3),
+    heading: sameBrand.length ? `More from ${brand}` : "Similar projects",
+    sameBrand: sameBrand.length > 0,
+    projects: sameBrand.length ? related : related.slice(0, 8),
   };
 }
 
