@@ -1213,10 +1213,11 @@ dialog.collins-reel-dialog[open]::backdrop {
 
 .collins-gerwig {
   position: relative;
-  width: 100%;
+  /* As large as the screen allows at the film's own shape, so vertical films stay vertical. */
+  width: min(100%, calc((100vh - 3rem) * var(--player-ratio, 16 / 9)));
   max-width: min(calc(100vw - 2rem), 1920px);
   max-height: min(calc(100vh - 3rem), 1080px);
-  aspect-ratio: 16 / 9;
+  aspect-ratio: var(--player-ratio, 16 / 9);
   margin: auto;
   overflow: hidden;
   background: #000;
@@ -1241,6 +1242,7 @@ dialog.collins-reel-dialog[open]::backdrop {
   height: 100%;
   aspect-ratio: auto;
   object-fit: cover;
+  object-position: var(--player-position, 50% 50%);
   background: #000;
   border-radius: inherit;
 }

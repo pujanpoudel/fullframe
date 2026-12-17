@@ -1,8 +1,28 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
+import { letterboxStyle, measureLetterbox } from "@/lib/letterbox";
 
-export function ProjectStills({ images }: { images: { src: string; alt: string }[] }) {
+// Film stills carry the same black bands as the film, so `fromFilm` crops them the same way,
+// measured once from the first still.
+export function ProjectStills({ images, fromFilm = false, known }: {
+  images: { src: string; alt: string }[]; fromFilm?: boolean; known?: Record<string, string>;
+}) {
+  const [crop, setCrop] = useState<CSSProperties | undefined>(known as CSSProperties | undefined);
+  const list = useRef<HTMLUListElement>(null);
+
+  useEffect(() => {
+    const first = list.current?.querySelector("img");
+    if (!fromFilm || known || !first) return;
+    const measure = () => {
+      const bands = measureLetterbox(first);
+      if (bands) setCrop(letterboxStyle(first.naturalWidth, first.naturalHeight, bands) as CSSProperties);
+    };
+    // The first still may have loaded before this ran; otherwise wait for it.
+    if (first.complete && first.naturalWidth) measure();
+    else first.addEventListener("load", measure, { once: true });
+    return () => first.removeEventListener("load", measure);
+  }, [fromFilm, known]);
   const dialog = useRef<HTMLDialogElement>(null);
   const [selected, setSelected] = useState(0);
   const active = images[selected] ?? images[0];
@@ -13,7 +33,7 @@ export function ProjectStills({ images }: { images: { src: string; alt: string }
 
   return (
     <>
-      <ul className="work-detail__stills">
+      <ul ref={list} className="work-detail__stills" style={crop}>
         {images.map(({ src, alt }, index) => (
           <li key={`${src}-${index}`}>
             <button type="button" aria-haspopup="dialog" aria-label={`Enlarge image ${index + 1}, ${alt}`}
@@ -22,7 +42,6 @@ export function ProjectStills({ images }: { images: { src: string; alt: string }
                 dialog.current?.showModal();
               }}>
               <img src={src} alt={alt} loading="lazy" decoding="async" />
-              <span aria-hidden="true">↗</span>
             </button>
           </li>
         ))}

@@ -3,8 +3,12 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import type { CSSProperties } from "react";
 import { ProjectStills } from "@/components/project-stills";
+import { WorkRail } from "@/components/work-rail";
+import { WorkFilm } from "@/components/work-film";
 import { projectNameParts, relatedPortfolioProjects } from "@/content/work/portfolio";
 import stillManifest from "@/content/work/project-stills.json";
+import filmManifest from "@/content/work/film-frames.json";
+import { knownFilmStyle } from "@/lib/letterbox";
 import { studioServices } from "@/lib/cms/catalog";
 import { readSiteContent } from "@/lib/cms/site-content";
 import { pageMetadata } from "@/lib/seo";
@@ -13,6 +17,8 @@ import { readPublishedContent } from "@/lib/cms/published-content";
 
 type Props = { params: Promise<{ slug: string }> };
 const filmStills: Record<string, { width: number; height: number; stills: string[] }> = stillManifest;
+// Each film's size and baked-in black bands, measured with ffmpeg cropdetect.
+const filmFrames: Record<string, { width: number; height: number; top: number; bottom: number }> = filmManifest;
 const frameDescriptions: Record<string, string[]> = {
   skatepark: [
     "A skater fits a Lenyes earbud before a run",
@@ -62,48 +68,52 @@ export default async function CasePage({ params }: Props) {
     : video && project.image
       ? [{ src: project.image, alt: project.alt }]
       : (project.gallery ?? []).filter(item => !item.credit && item.src);
+  const film = video ? filmFrames[video.src] : undefined;
+  const filmStyle = knownFilmStyle(film);
   const ratioStyle = frames ? { "--work-frame-ratio": frames.width / frames.height } as CSSProperties : undefined;
   const related = relatedPortfolioProjects(project, content.projects);
   const services = new Map(studioServices(content).map(service => [service.name, service.slug]));
 
   return (
     <main id="main" className="work-detail">
+      {/* Head and film. A wide film sits under the head; a vertical one sits beside it (see the CSS). */}
+      <div className="work-detail__intro">
       <header className="work-detail__header">
-        <Link className="work-detail__back" href="/work">
-          <span aria-hidden="true">←</span> All work
-        </Link>
-        <hgroup>
-          {brand && <p className="work-detail__brand">{brand}</p>}
+        <div className="work-detail__label">
+          <Link className="work-detail__back" href="/work">
+            <span aria-hidden="true">←</span> All work
+          </Link>
+          {brand && <p>{brand}</p>}
+        </div>
+        <div className="work-detail__head">
           <h1>{title}</h1>
-          {project.headline && <p className="work-detail__format">{project.headline}</p>}
-        </hgroup>
-        {project.services.length > 0 && (
-          <ul className="work-detail__services" aria-label="Project services">
-            {project.services.map(service => {
-              const serviceSlug = services.get(service);
-              return <li key={service}>{serviceSlug
-                ? <Link href={`/services/${serviceSlug}`}>{service}</Link>
-                : <span>{service}</span>}
-              </li>;
-            })}
-          </ul>
-        )}
+          {(project.headline || project.services.length > 0) && (
+            <dl className="work-detail__facts">
+              {project.headline && <div><dt>Format</dt><dd>{project.headline}</dd></div>}
+              {project.services.length > 0 && <div><dt>Services</dt><dd>
+                {project.services.map((service, index) => {
+                  const serviceSlug = services.get(service);
+                  return <span key={service}>{index > 0 && ", "}{serviceSlug
+                    ? <Link href={`/services/${serviceSlug}`}>{service}</Link>
+                    : service}</span>;
+                })}
+              </dd></div>}
+            </dl>
+          )}
+        </div>
       </header>
 
       {video ? (
-        <div className="work-detail__film" style={ratioStyle}>
-          <video controls playsInline preload="none" poster={project.image}
-            src={video.src} aria-label={project.client}>
-            {video.captions && <track kind="captions" srcLang="en" label="English" src={video.captions} default />}
-            <a href={video.src}>Open the film</a>
-          </video>
-        </div>
+        <WorkFilm src={video.src} poster={project.image} title={project.client}
+          ratio={frames ? frames.width / frames.height : 16 / 9} known={filmStyle} />
       ) : project.image && <img className="work-detail__cover" src={project.image} alt={project.alt} />}
+      </div>
 
       {gallery.length > 0 && (
         <section className="work-detail__section" aria-labelledby="work-stills-heading" style={ratioStyle}>
           <h2 id="work-stills-heading">{video ? "Film stills" : "Gallery"}</h2>
-          <ProjectStills images={gallery} />
+          <ProjectStills images={gallery} fromFilm={Boolean(frames)}
+            known={frames && film && (film.top || film.bottom) ? filmStyle : undefined} />
         </section>
       )}
 
@@ -123,21 +133,17 @@ export default async function CasePage({ params }: Props) {
       )}
 
       {related.projects.length > 0 && (
-        <section className="work-detail__section" aria-labelledby="work-related-heading">
-          <h2 id="work-related-heading">{related.heading}</h2>
-          <ul className="work-detail__related">
-            {related.projects.map(item => {
-              const name = projectNameParts(item.client);
-              return <li key={item.slug}>
-                <Link href={`/work/${item.slug}`}>
-                  <img src={item.image} alt="" loading="lazy" decoding="async" />
-                  {name.brand && <span>{name.brand}</span>}
-                  <h3>{name.title}</h3>
-                </Link>
-              </li>;
-            })}
-          </ul>
-        </section>
+        <WorkRail id="work-related-heading" heading={related.heading}
+          items={related.projects.map(item => {
+            const name = projectNameParts(item.client);
+            return {
+              slug: item.slug,
+              title: name.title,
+              brand: related.sameBrand ? undefined : name.brand || undefined,
+              format: item.headline || undefined,
+              image: item.image!,
+            };
+          })} />
       )}
     </main>
   );

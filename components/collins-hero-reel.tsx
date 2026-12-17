@@ -8,6 +8,7 @@ import {
   useState,
   type KeyboardEvent,
   type PointerEvent,
+  type CSSProperties,
   type RefObject,
 } from "react";
 import { motion, useInView, useScroll, useSpring, useTransform } from "framer-motion";
@@ -92,7 +93,7 @@ function GerwigMuteIcon() {
   );
 }
 
-function attachVideoSource(
+export function attachVideoSource(
   video: HTMLVideoElement,
   src: string,
   cancelled: () => boolean,
@@ -150,12 +151,15 @@ export function CollinsGerwigPlayer({
   active,
   muted: initialMuted = false,
   playerRef,
+  frame,
 }: {
   src: string;
   poster?: string;
   active: boolean;
   muted?: boolean;
   playerRef?: RefObject<CollinsPlayerHandle | null>;
+  /** The film's shape (--player-ratio) and crop anchor (--player-position); 16:9 when absent. */
+  frame?: CSSProperties;
 }) {
   const containerRef = useRef<HTMLDivElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -353,6 +357,7 @@ export function CollinsGerwigPlayer({
     <div
       ref={containerRef}
       className="collins-mux-wrapper collins-gerwig"
+      style={frame}
       data-ready={ready ? "true" : undefined}
       data-paused={paused ? "true" : "false"}
       data-has-played={hasPlayed ? "true" : "false"}
@@ -500,6 +505,87 @@ export function CollinsGerwigPlayer({
   );
 }
 
+/** Open/close state for the full-screen reel player, shared by the homepage reel and work films. */
+export function useReelDialog(src: string) {
+  const dialog = useRef<HTMLDialogElement>(null);
+  const playerRef = useRef<CollinsPlayerHandle>(null);
+  const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    if (!open) return;
+    const previous = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = previous;
+    };
+  }, [open]);
+
+  const close = useCallback(() => {
+    playerRef.current?.pause();
+    if (dialog.current?.open) dialog.current.close();
+    setOpen(false);
+  }, []);
+
+  const openModal = useCallback(() => {
+    if (!src || !dialog.current) return;
+    if (!dialog.current.open) dialog.current.showModal();
+    setOpen(true);
+    playerRef.current?.playFromUser();
+  }, [src]);
+
+  return { dialog, playerRef, open, openModal, close };
+}
+
+/** Full-screen dark player with sound and controls, opened by clicking a muted preview. */
+export function CollinsReelDialog({
+  src,
+  poster,
+  label,
+  reel,
+  frame,
+}: {
+  src: string;
+  poster?: string;
+  label: string;
+  reel: ReturnType<typeof useReelDialog>;
+  frame?: CSSProperties;
+}) {
+  const { dialog, playerRef, open, close } = reel;
+  return (
+    <dialog
+      ref={dialog}
+      className="collins-reel-dialog"
+      data-theme="dark"
+      aria-label={label}
+      onClose={close}
+      onCancel={(e) => {
+        e.preventDefault();
+        close();
+      }}
+      onClick={(e) => {
+        const target = e.target as HTMLElement | null;
+        if (!target?.closest(".collins-mux-wrapper")) {
+          close();
+        }
+      }}
+    >
+      <div className="collins-reel-dialog__wrapper">
+        <CollinsGerwigPlayer src={src} poster={poster} active={open} muted={false} playerRef={playerRef} frame={frame} />
+      </div>
+      <button
+        type="button"
+        className="collins-close-btn collins-reel-dialog__close"
+        aria-label={`Close ${label.toLowerCase()}`}
+        onClick={close}
+      >
+        <span className="collins-close-icon">
+          <CloseGlyphIcon />
+        </span>
+      </button>
+    </dialog>
+  );
+}
+
 /**
  * Homepage Hero Reel matching https://wearecollins.com/ (`HomeReel`):
  * clip-path & vertical scroll reveal preview + full-viewport dark Gerwig modal player.
@@ -515,9 +601,8 @@ export function CollinsHeroReel({
 }) {
   const section = useRef<HTMLElement>(null);
   const preview = useRef<HTMLVideoElement>(null);
-  const playerRef = useRef<CollinsPlayerHandle>(null);
-  const dialog = useRef<HTMLDialogElement>(null);
-  const [open, setOpen] = useState(false);
+  const reel = useReelDialog(src);
+  const { open, openModal } = reel;
   const [previewReady, setPreviewReady] = useState(false);
 
   const reduced = usePrefersReducedMotion();
@@ -566,28 +651,6 @@ export function CollinsHeroReel({
     return () => document.removeEventListener("visibilitychange", syncPlayback);
   }, [src, inView, open, reduced]);
 
-  useEffect(() => {
-    if (!open) return;
-    const previous = document.body.style.overflow;
-    document.body.style.overflow = "hidden";
-    return () => {
-      document.body.style.overflow = previous;
-    };
-  }, [open]);
-
-  const close = useCallback(() => {
-    playerRef.current?.pause();
-    if (dialog.current?.open) dialog.current.close();
-    setOpen(false);
-  }, []);
-
-  const openModal = useCallback(() => {
-    if (!src || !dialog.current) return;
-    if (!dialog.current.open) dialog.current.showModal();
-    setOpen(true);
-    playerRef.current?.playFromUser();
-  }, [src]);
-
   return (
     <section className="studio-reel collins-reel" ref={section} aria-label="Studio reel">
       <motion.button
@@ -623,43 +686,7 @@ export function CollinsHeroReel({
         )}
       </motion.button>
 
-      <dialog
-        ref={dialog}
-        className="collins-reel-dialog"
-        data-theme="dark"
-        aria-label="Studio reel"
-        onClose={close}
-        onCancel={(e) => {
-          e.preventDefault();
-          close();
-        }}
-        onClick={(e) => {
-          const target = e.target as HTMLElement | null;
-          if (!target?.closest(".collins-mux-wrapper")) {
-            close();
-          }
-        }}
-      >
-        <div className="collins-reel-dialog__wrapper">
-          <CollinsGerwigPlayer
-            src={src}
-            poster={poster}
-            active={open}
-            muted={false}
-            playerRef={playerRef}
-          />
-        </div>
-        <button
-          type="button"
-          className="collins-close-btn collins-reel-dialog__close"
-          aria-label="Close reel"
-          onClick={close}
-        >
-          <span className="collins-close-icon">
-            <CloseGlyphIcon />
-          </span>
-        </button>
-      </dialog>
+      <CollinsReelDialog src={src} poster={poster} label="Studio reel" reel={reel} />
     </section>
   );
 }
