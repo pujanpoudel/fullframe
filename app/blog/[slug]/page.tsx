@@ -2,11 +2,18 @@ import { notFound } from "next/navigation";
 import { BlogStoriesView } from "@/components/blog-stories-view";
 import { StorySheetModal } from "@/components/story-sheet";
 import { StorySheetArticle } from "@/components/story-sheet-article";
-import { resolveStoryDetail } from "@/lib/cms/catalog";
+import { resolveStoryDetail, studioStories } from "@/lib/cms/catalog";
 import { readSiteContent } from "@/lib/cms/site-content";
 import { organizationId, pageMetadata, serializeSchema, siteUrl } from "@/lib/seo";
+import { readPublishedContent } from "@/lib/cms/published-content";
 
 type Props = { params: Promise<{ slug: string }> };
+
+// Pre-built at deploy and refreshed when the admin publishes; the hourly refresh is a backup.
+export const revalidate = 3600;
+export async function generateStaticParams() {
+  return studioStories(await readPublishedContent()).map(post => ({ slug: post.slug }));
+}
 
 export async function generateMetadata({ params }: Props) {
   const { slug } = await params;

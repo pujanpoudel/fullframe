@@ -13,8 +13,15 @@ import { portfolioProjects } from "@/content/work/portfolio";
 import { organizationId, pageMetadata, serializeSchema, siteUrl } from "@/lib/seo";
 import { readSiteContent } from "@/lib/cms/site-content";
 import { studioServices, studioStories } from "@/lib/cms/catalog";
+import { readPublishedContent } from "@/lib/cms/published-content";
 
 type Props = { params: Promise<{ slug: string }> };
+
+// Pre-built at deploy and refreshed when the admin publishes; the hourly refresh is a backup.
+export const revalidate = 3600;
+export async function generateStaticParams() {
+  return studioServices(await readPublishedContent()).map(service => ({ slug: service.slug }));
+}
 
 export async function generateMetadata({ params }: Props) {
   const { slug } = await params;
