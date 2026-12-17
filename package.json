@@ -6,8 +6,7 @@
     "dev": "next dev --webpack",
     "build": "next build --webpack",
     "start": "next start",
-    "check": "tsc --noEmit",
-    "reference": "node scripts/serve-reference.mjs"
+    "check": "tsc --noEmit"
   },
   "engines": {
     "node": ">=22"

@@ -11,10 +11,11 @@ const targets = [
   ".studio-page-intro > *", ".studio-section-head", ".studio-program-row",
   ".pricing-controls", ".pricing-card", ".wedding-quote > header", ".wedding-quote-options > *", ".wedding-quote-summary",
   ".studio-packages-next", ".studio-team-hero-image", ".studio-page-overview > *", ".studio-team-card",
-  ".studio-capabilities__content", ".studio-services-value", ".program-head", ".program-impact-card",
+  ".studio-services-value", ".program-head", ".program-impact-card",
   ".studio-contact-actions", ".contact-form", ".inner-intro > *", ".inner-section", "details.service",
-  ".studio-footer-invitation > *",
 ].join(",");
+// The homepage and footer follow the reference site's motion, where these blocks don't reveal on scroll.
+const exempt = ".studio-home, .studio-footer";
 const stagger = 70;
 const maxStagger = 6;
 const duration = 1100;
@@ -51,7 +52,7 @@ export function StudioReveal() {
       for (const element of root.querySelectorAll<HTMLElement>(targets)) {
         if (seen.has(element)) continue;
         seen.add(element);
-        if (element.closest("[data-reveal-skip]") || element.style.transform || element.style.opacity) continue;
+        if (element.closest(`[data-reveal-skip], ${exempt}`) || element.style.transform || element.style.opacity) continue;
         if (firstPass && element.getBoundingClientRect().top < innerHeight) continue;
         element.dataset.reveal = "out";
         observer.observe(element);

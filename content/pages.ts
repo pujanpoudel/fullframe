@@ -5,9 +5,9 @@ export const pages = {
     description: "The link may have changed. Head back to the homepage or explore our services.",
   },
   packages: {
-    label: "Packages",
-    title: "Choose a starting scope.",
-    description: "Compare one-time projects and monthly digital marketing retainers from Fullframe Studio, with indicative prices in NPR and USD.",
+    label: "Start a project",
+    title: "Start a project.",
+    description: "Build a monthly retainer or a one-time shoot, event or wedding quote with Fullframe Studio, then send it to us on WhatsApp.",
     notesTitle: "Before you choose",
     notes: [
       ["Indicative pricing", "We confirm deliverables, timing and the final quote after reviewing your goals."],

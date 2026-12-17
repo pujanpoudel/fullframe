@@ -34,15 +34,12 @@ export async function ArticleArchive({ topic }: { topic?: Topic }) {
         entries={entries}
         copy={blogCopy}
         filters={
-          <nav className="topic-nav" aria-label={blogCopy.topic}>
-            <Link href="/blog#articles" aria-current={!topic ? "page" : undefined}>
-              {blogCopy.archive}
-            </Link>
-            {Object.entries(topics).map(([key, label]) => (
+          <nav key="topics" className="topic-nav" aria-label={blogCopy.topic}>
+            {[["", blogCopy.archive] as const, ...Object.entries(topics)].map(([key, label]) => (
               <Link
-                key={key}
-                href={`/blog/topic/${key}#articles`}
-                aria-current={key === topic ? "page" : undefined}
+                key={key || "all"}
+                href={key ? `/blog/topic/${key}#articles` : "/blog#articles"}
+                aria-current={(key || undefined) === topic ? "page" : undefined}
               >
                 {label}
               </Link>

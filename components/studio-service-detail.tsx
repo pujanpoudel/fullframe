@@ -42,16 +42,15 @@ export function ServiceDetailShell({ children }: { children: ReactNode }) {
       setScrollTheme(explore.getBoundingClientRect().top <= 0 ? "alt" : "light");
     };
 
+    // The observer fires whenever the section crosses the top edge, so no scroll listener is needed.
     const observer = new IntersectionObserver(syncTheme, {
       rootMargin: "0px 0px -100% 0px",
     });
     observer.observe(explore);
     const raf = requestAnimationFrame(syncTheme);
-    window.addEventListener("scroll", syncTheme, { passive: true });
     return () => {
       cancelAnimationFrame(raf);
       observer.disconnect();
-      window.removeEventListener("scroll", syncTheme);
     };
   }, []);
 

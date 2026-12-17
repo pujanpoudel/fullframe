@@ -16,7 +16,7 @@ export function Arrow({ diagonal = false }: { diagonal?: boolean }) {
 export function Cta({ href, children, variant = "text", source }: {
   href: string; children: ReactNode; variant?: "text" | "button" | "outline"; source: string;
 }) {
-  return <Link className={`cta cta-${variant}`} href={href === "#contact" ? "/contact#contact" : href} onClick={() => track("cta_click", { source })}>
+  return <Link className={`cta cta-${variant}`} href={href === "#contact" ? "/packages" : href} onClick={() => track("cta_click", { source })}>
     {children}
   </Link>;
 }
