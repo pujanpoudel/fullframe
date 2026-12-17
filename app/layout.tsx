@@ -7,7 +7,7 @@ import { storyHighlights } from "@/lib/cms/catalog";
 import { footerSocialLinks } from "@/lib/social-links";
 import { site } from "@/content/site";
 import { contactEmail, whatsappNumber } from "@/lib/contact-config";
-import { indexable, organization, serializeSchema, siteUrl } from "@/lib/seo";
+import { indexable, organizationSchema, serializeSchema, siteUrl, websiteSchema } from "@/lib/seo";
 import "./globals.css";
 import "./studio.css";
 import "./collins-work.css";
@@ -22,7 +22,7 @@ const mono = localFont({ src: "./fonts/jetbrains-mono.woff2", weight: "100 800",
 
 export const metadata: Metadata = {
   metadataBase: siteUrl,
-  title: { default: `${site.name} — Creative Studio in Kathmandu`, template: `%s | ${site.name}` },
+  title: { default: `${site.name} — Marketing & Social Media Agency in Kathmandu`, template: `%s | ${site.name}` },
   description: site.description,
   robots: { index: indexable, follow: indexable },
   openGraph: { type: "website", siteName: site.name, title: site.name, description: site.description },
@@ -34,6 +34,8 @@ export default async function RootLayout({
   sheet,
 }: Readonly<{ children: React.ReactNode; sheet: React.ReactNode }>) {
   const [content, preview] = await Promise.all([readSiteContent(), isDraftPreview()]);
+  const socials = footerSocialLinks(content.socialProfiles);
+  const schema = [organizationSchema({ phone: whatsappNumber(content.whatsappNumber), sameAs: socials.map(({ url }) => url) }), websiteSchema];
   return <html lang="en" data-scroll-behavior="smooth" className={`${syne.variable} ${inter.variable} ${mono.variable} ${graphik.variable} ${portrait.variable}`}>
     <body>
       <a className="skip-link" href="#main">{site.skip}</a>
@@ -45,10 +47,10 @@ export default async function RootLayout({
           <button type="submit" name="mode" value="exit">Exit preview</button>
         </form>
       </>}
-      <StudioShell socials={footerSocialLinks(content.socialProfiles)} featured={storyHighlights(content).slice(0, 3)}
+      <StudioShell socials={socials} featured={storyHighlights(content).slice(0, 3)}
         invitation={content.contactTitle} email={contactEmail()} phone={whatsappNumber(content.whatsappNumber)}>{children}</StudioShell>
       {sheet}
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeSchema(organization) }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: serializeSchema(schema) }} />
       <Analytics />
     </body>
   </html>;
