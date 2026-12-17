@@ -1,6 +1,12 @@
 import { StudioHome } from "@/components/studio-home";
 import { readSiteContent } from "@/lib/cms/site-content";
 import { serviceHighlights, storyHighlights, studioServices } from "@/lib/cms/catalog";
+import { site } from "@/content/site";
+
+export const metadata = {
+  alternates: { canonical: "/" },
+  openGraph: { type: "website", siteName: site.name, title: site.name, description: site.description, url: "/" },
+};
 
 export default async function Home() {
   const content = await readSiteContent();
