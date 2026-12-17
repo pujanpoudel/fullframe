@@ -15,6 +15,12 @@ const config: NextConfig = {
   images: { formats: ["image/webp"] },
   async redirects() {
     return [
+      {
+        source: "/:path*",
+        has: [{ type: "host", value: "www.fullframe.com.np" }],
+        destination: "https://fullframe.com.np/:path*",
+        permanent: true,
+      },
       { source: "/about", destination: "/team", permanent: true },
       { source: "/start-a-project/:path*", destination: "/packages", permanent: true },
       // Packages, Start a project and Contact are one page now.

@@ -40,7 +40,7 @@ export default async function ArticlePage({ params }: Props) {
 
   return (
     <>
-      <BlogStoriesView />
+      <BlogStoriesView backdrop />
       <StorySheetModal slug={slug} mode="standalone">
         <StorySheetArticle post={post} service={service} related={related} replaceLinks />
       </StorySheetModal>
