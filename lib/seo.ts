@@ -7,11 +7,29 @@ export const indexable = Boolean(publicOrigin) &&
   (process.env.VERCEL_ENV === "production" || (!process.env.VERCEL_ENV && process.env.NODE_ENV === "production"));
 
 export const organizationId = new URL("#organization", siteUrl).toString();
-export const organization = {
-  "@context": "https://schema.org", "@type": ["Organization", "LocalBusiness"],
-  "@id": organizationId, name: site.name, description: site.description,
-  url: siteUrl.toString(), logo: new URL("/wordmark.svg", siteUrl).toString(),
-  address: { "@type": "PostalAddress", addressLocality: "Kathmandu", addressCountry: "NP" },
+export const websiteId = new URL("#website", siteUrl).toString();
+
+export const areaServed = ["Kathmandu", "Lalitpur", "Bhaktapur", "Nepal"].map(name => ({ "@type": name === "Nepal" ? "Country" : "City", name }));
+
+export function organizationSchema({ phone, sameAs }: { phone?: string; sameAs?: string[] } = {}) {
+  return {
+    "@context": "https://schema.org", "@type": ["Organization", "ProfessionalService"],
+    "@id": organizationId, name: site.name, alternateName: "Fullframe", description: site.description,
+    url: siteUrl.toString(), logo: new URL("/wordmark.svg", siteUrl).toString(),
+    image: new URL("/opengraph-image", siteUrl).toString(),
+    ...(phone ? { telephone: `+${phone}` } : {}),
+    address: { "@type": "PostalAddress", addressLocality: "Kathmandu", addressRegion: "Bagmati", addressCountry: "NP" },
+    areaServed,
+    knowsAbout: ["Marketing agency services", "Social media marketing", "Social media management", "Video production",
+      "Brand films", "Meta ads", "Search engine optimization", "Website design", "Branding"],
+    ...(sameAs?.length ? { sameAs } : {}),
+  };
+}
+
+export const websiteSchema = {
+  "@context": "https://schema.org", "@type": "WebSite", "@id": websiteId,
+  name: site.name, alternateName: "Fullframe", url: siteUrl.toString(), inLanguage: "en",
+  publisher: { "@id": organizationId },
 };
 
 export function serializeSchema(data: unknown) {

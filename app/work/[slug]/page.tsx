@@ -13,6 +13,7 @@ import { studioServices } from "@/lib/cms/catalog";
 import { readSiteContent } from "@/lib/cms/site-content";
 import { pageMetadata } from "@/lib/seo";
 import "./project-detail.css";
+import { readPublishedContent } from "@/lib/cms/published-content";
 
 type Props = { params: Promise<{ slug: string }> };
 const filmStills: Record<string, { width: number; height: number; stills: string[] }> = stillManifest;
@@ -30,6 +31,13 @@ const frameDescriptions: Record<string, string[]> = {
     "Milk pours into a Fika Takeaway cup",
   ],
 };
+
+// Pre-built at deploy and refreshed when the admin publishes; the hourly refresh is a backup.
+export const revalidate = 3600;
+export async function generateStaticParams() {
+  const content = await readPublishedContent();
+  return content.projects.filter(project => project.published).map(project => ({ slug: project.slug }));
+}
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;

@@ -10,18 +10,25 @@ import {
 } from "@/components/studio-service-detail";
 import { getServiceProgramProfile } from "@/content/service-pages";
 import { portfolioProjects } from "@/content/work/portfolio";
-import { organizationId, pageMetadata, serializeSchema, siteUrl } from "@/lib/seo";
+import { areaServed, organizationId, pageMetadata, serializeSchema, siteUrl } from "@/lib/seo";
 import { readSiteContent } from "@/lib/cms/site-content";
 import { studioServices, studioStories } from "@/lib/cms/catalog";
+import { readPublishedContent } from "@/lib/cms/published-content";
 
 type Props = { params: Promise<{ slug: string }> };
+
+// Pre-built at deploy and refreshed when the admin publishes; the hourly refresh is a backup.
+export const revalidate = 3600;
+export async function generateStaticParams() {
+  return studioServices(await readPublishedContent()).map(service => ({ slug: service.slug }));
+}
 
 export async function generateMetadata({ params }: Props) {
   const { slug } = await params;
   const content = await readSiteContent();
   const service = studioServices(content).find((item) => item.slug === slug);
   if (!service) notFound();
-  return pageMetadata({ title: service.name, description: service.intro, path: `/services/${slug}` });
+  return pageMetadata({ title: `${service.name} in Kathmandu, Nepal`, description: service.intro, path: `/services/${slug}` });
 }
 
 export default async function ServicePage({ params }: Props) {
@@ -59,14 +66,22 @@ export default async function ServicePage({ params }: Props) {
     }));
 
   const path = `/services/${slug}`;
-  const schema = {
+  const [question, answer] = service.faq;
+  const hasFaq = Boolean(question?.trim() && answer?.trim());
+  const schema = [{
     "@context": "https://schema.org",
     "@type": "Service",
     name: service.name,
+    serviceType: service.name,
     description: service.intro,
     url: new URL(path, siteUrl).href,
     provider: { "@id": organizationId },
-  };
+    areaServed,
+  }, ...(hasFaq ? [{
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    mainEntity: [{ "@type": "Question", name: question, acceptedAnswer: { "@type": "Answer", text: answer } }],
+  }] : [])];
 
   return (
     <ServiceDetailShell>
@@ -143,6 +158,22 @@ export default async function ServicePage({ params }: Props) {
           </dl>
         </div>
       </section>
+
+      {hasFaq && (
+        <section className="program-wrapper">
+          <div className="program-features" data-theme="dark">
+            <hgroup className="program-features__head">
+              <h2>Questions</h2>
+            </hgroup>
+            <dl>
+              <div>
+                <dt>{question}</dt>
+                <dd>{answer}</dd>
+              </div>
+            </dl>
+          </div>
+        </section>
+      )}
 
       <section className="program-explore" data-theme="alt">
         <hgroup className="program-explore__head">

@@ -6,7 +6,7 @@ import { studioServices } from "@/lib/cms/catalog";
 import { readSiteContent } from "@/lib/cms/site-content";
 
 const path = "/services";
-export const metadata = pageMetadata({ title: "Services", description: copy.description, path });
+export const metadata = pageMetadata({ title: "Marketing, Social Media & Video Services in Kathmandu", description: copy.description, path });
 
 export default async function ServicesPage() {
   const content = await readSiteContent();
