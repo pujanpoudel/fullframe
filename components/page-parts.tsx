@@ -27,7 +27,7 @@ export function PageIntro({ title, label, description, children }: { title: stri
 }
 
 export function AuditLink({ source, service, children = site.audit }: { source: string; service?: string; children?: ReactNode }) {
-  return <Cta href={service ? `/contact?service=${service}#contact` : "#contact"} variant="button" source={source}>{children}</Cta>;
+  return <Cta href="/packages" variant="button" source={source}>{children}</Cta>;
 }
 
 export function FeatureList({ title, items }: { title: string; items: string[][] }) {

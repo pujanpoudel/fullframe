@@ -3,12 +3,13 @@
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef, useState } from "react";
+import { MotionConfig } from "framer-motion";
 import { StudioWordmark } from "./studio-wordmark";
 import { studioNavigation } from "@/content/studio-home";
 import { AnalyticsPreferences } from "./analytics";
 import { StudioReveal } from "./studio-reveal";
 import { track } from "@/lib/analytics";
-import { formatPhoneNumber, whatsappLink } from "@/lib/whatsapp";
+import { formatPhoneNumber } from "@/lib/whatsapp";
 
 function FooterEmail({ email }: { email: string }) {
   const [copied, setCopied] = useState(false);
@@ -168,7 +169,8 @@ export function StudioShell({ children, socials, featured, invitation, email, ph
 
   if (standalone) return <>{children}</>;
 
-  return <>
+  // Framer animations follow the visitor's reduced-motion setting, so components render the same on server and client.
+  return <MotionConfig reducedMotion="user">
     <header className="studio-header" data-hidden={headerHidden && !menuOpen}>
       <Link href="/" onClick={() => setMenuOpen(false)}><StudioWordmark inverse /></Link>
       <button
@@ -202,13 +204,8 @@ export function StudioShell({ children, socials, featured, invitation, email, ph
           <div className="studio-footer-center">
             <h2 className="studio-footer-invitation">{invitation}</h2>
             <div className="studio-footer-actions">
-              <Link className="studio-footer-primary" href="/contact"
+              <Link className="studio-footer-primary" href="/packages"
                 onClick={() => track("cta_click", { source: "footer_start_project" })}>Start a project</Link>
-              {phone
-                ? <a className="studio-footer-secondary" href={whatsappLink(phone, "Hi Fullframe Studio! I’d like to start a project.")}
-                  target="_blank" rel="noopener noreferrer" onClick={() => track("cta_click", { source: "footer_whatsapp" })}>
-                  WhatsApp us</a>
-                : !email && <Link className="studio-footer-secondary" href="/packages">See packages</Link>}
               {phone && <a className="studio-footer-secondary" href={`tel:+${phone}`}
                 aria-label={`Call ${formatPhoneNumber(phone)}`} title={formatPhoneNumber(phone)}
                 onClick={() => track("cta_click", { source: "footer_call" })}>Call directly</a>}
@@ -257,8 +254,7 @@ export function StudioShell({ children, socials, featured, invitation, email, ph
         )}
         <footer className="studio-menu-footer" aria-label="Menu footer">
           <div className="studio-menu-links">
-            <Link className="studio-pill" href="/contact" onClick={() => setMenuOpen(false)}>Start a project</Link>
-            <Link href="/packages" onClick={() => setMenuOpen(false)}>Packages</Link>
+            <Link className="studio-pill" href="/packages" onClick={() => setMenuOpen(false)}>Start a project</Link>
             <Link href="/team" onClick={() => setMenuOpen(false)}>Team</Link>
           </div>
           {socials.length > 0 && (
@@ -269,5 +265,5 @@ export function StudioShell({ children, socials, featured, invitation, email, ph
         </footer>
       </div>
     </nav>
-  </>;
+  </MotionConfig>;
 }

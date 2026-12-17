@@ -1,6 +1,5 @@
 "use client";
 
-import Link from "next/link";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { motion, useScroll, useTransform, type MotionValue } from "framer-motion";
 import { StudioProgramList } from "./studio-program-list";
@@ -70,11 +69,10 @@ export function StudioServicesPage({
   const heroRef = useRef<HTMLDivElement>(null);
   const valueListRef = useRef<HTMLUListElement>(null);
   const exploreRef = useRef<HTMLElement>(null);
-  const capabilitiesRef = useRef<HTMLElement>(null);
 
   const [reduced, setReduced] = useState(false);
   const [portraitMobile, setPortraitMobile] = useState(false);
-  const [scrollTheme, setScrollTheme] = useState<"light" | "alt" | "dark">("light");
+  const [scrollTheme, setScrollTheme] = useState<"light" | "alt">("light");
 
   useEffect(() => {
     const pref = matchMedia("(prefers-reduced-motion: reduce)");
@@ -113,30 +111,25 @@ export function StudioServicesPage({
 
   useEffect(() => {
     const explore = exploreRef.current;
-    const capabilities = capabilitiesRef.current;
-    if (!explore || !capabilities) return;
+    if (!explore) return;
 
     const syncTheme = () => {
-      if (capabilities.getBoundingClientRect().top <= 0) {
-        setScrollTheme("dark");
-      } else if (explore.getBoundingClientRect().top <= 0) {
+      if (explore.getBoundingClientRect().top <= 0) {
         setScrollTheme("alt");
       } else {
         setScrollTheme("light");
       }
     };
 
+    // The observer fires whenever the section crosses the top edge, so no scroll listener is needed.
     const observer = new IntersectionObserver(syncTheme, {
       rootMargin: "0px 0px -100% 0px",
     });
     observer.observe(explore);
-    observer.observe(capabilities);
     const raf = requestAnimationFrame(syncTheme);
-    window.addEventListener("scroll", syncTheme, { passive: true });
     return () => {
       cancelAnimationFrame(raf);
       observer.disconnect();
-      window.removeEventListener("scroll", syncTheme);
     };
   }, []);
 
@@ -182,22 +175,6 @@ export function StudioServicesPage({
         <StudioProgramList programs={programs} />
       </section>
 
-      <section ref={capabilitiesRef} className="studio-capabilities" data-theme="dark" aria-labelledby="capabilities-heading">
-        <div className="studio-capabilities__content">
-          <h2 id="capabilities-heading" className="studio-capabilities__title">
-            Planning a launch or ongoing campaign?
-          </h2>
-          <div className="studio-capabilities__body">
-            <p>
-              Tell us what you’re making, when it needs to go live, and which channels it needs to work across.
-            </p>
-            <div className="studio-service-actions">
-              <Link className="studio-pill" href="/contact">Discuss your project</Link>
-              <Link className="studio-pill" href="/work">View the portfolio</Link>
-            </div>
-          </div>
-        </div>
-      </section>
     </main>
   );
 }

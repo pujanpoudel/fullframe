@@ -5,7 +5,7 @@ import { StudioCaseShelf } from "./studio-case-shelf";
 import { StudioProgramList } from "./studio-program-list";
 import { Arrow } from "./ui";
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type ReactNode } from "react";
-import { motion, useInView, useMotionValueEvent, useScroll, useSpring, useTransform } from "framer-motion";
+import { motion, useInView, useScroll, useSpring, useTransform } from "framer-motion";
 import { homepageCopy, type featuredStories, type featuredServices } from "@/content/studio-home";
 import type { Project, StudioContent } from "@/lib/cms/model";
 import { CollinsHeroReel } from "./collins-hero-reel";
@@ -79,20 +79,6 @@ export function StudioStories({ directory = false, description = homepageCopy.st
   const backdrop = useRef<HTMLDivElement>(null);
   const inView = useInView(ref, { amount: 0.2 });
   const reduced = usePrefersReducedMotion();
-  const { scrollYProgress } = useScroll({ target: backdrop, offset: ["start end", "center center"] });
-  const smoothScroll = useSpring(scrollYProgress, { stiffness: 160, damping: 28, mass: 0.35 });
-
-  useMotionValueEvent(smoothScroll, "change", latest => {
-    if (directory || reduced || !backdrop.current) return;
-    backdrop.current.style.setProperty("--story-scroll", String(Math.min(1, Math.max(0, latest))));
-  });
-
-  useEffect(() => {
-    if (directory || !backdrop.current) return;
-    const value = reduced ? 1 : Math.min(1, Math.max(0, smoothScroll.get()));
-    backdrop.current.style.setProperty("--story-scroll", String(value));
-  }, [directory, reduced, smoothScroll]);
-
   useEffect(() => {
     const update = () => setDocumentVisible(document.visibilityState === "visible");
     update();
@@ -167,7 +153,9 @@ export function StudioStories({ directory = false, description = homepageCopy.st
   return directory ? panel : <div className="studio-stories-backdrop" ref={backdrop}>{panel}</div>;
 }
 
-export function StudioHome({ content, stories, programs, serviceCount }: { content: StudioContent; stories: typeof featuredStories; programs: typeof featuredServices; serviceCount: number }) {
+export function StudioHome({ content, stories, programs, serviceCount }: {
+  content: StudioContent; stories: typeof featuredStories; programs: typeof featuredServices; serviceCount: number;
+}) {
   const heroRef = useRef<HTMLElement>(null);
   const caseSection = useRef<HTMLDivElement>(null);
   const reduced = usePrefersReducedMotion();
@@ -175,31 +163,20 @@ export function StudioHome({ content, stories, programs, serviceCount }: { conte
   const smoothHero = useSpring(heroScroll, { stiffness: 180, damping: 30, mass: 0.3 });
   const introY = useTransform(smoothHero, [0, 0.7], [0, -64]);
 
-  // Light to dark follows the scroll: the blend starts as the work shelf enters the bottom of the screen
-  // and finishes once its top passes a third of the way up, so the page dims gradually instead of flipping.
-  const { scrollYProgress: darkScroll } = useScroll({ target: caseSection, offset: ["start 100%", "start 30%"] });
-  const darkSpring = useSpring(darkScroll, { stiffness: 70, damping: 22, mass: 0.6, restDelta: 0.0005 });
-  const paintDark = useCallback((progress: number) => {
-    const eased = progress * progress * (3 - 2 * progress); // smoothstep: soft at both ends
-    const root = document.documentElement;
-    root.style.setProperty("--studio-dark-amount", `${(eased * 100).toFixed(2)}%`);
-    // A small dead zone stops the ink flickering when scrolling stops right at the midpoint.
-    if (eased > 0.55) root.dataset.studioInk = "light";
-    else if (eased < 0.45) delete root.dataset.studioInk;
-  }, []);
-  useMotionValueEvent(darkSpring, "change", value => { if (!reduced) paintDark(value); });
-  useMotionValueEvent(darkScroll, "change", value => { if (reduced) paintDark(value); });
+  // Turn the page dark once the work shelf reaches the middle of the screen. The change itself is a timed
+  // fade in CSS (see --studio-dark-amount in studio.css), so it plays smoothly however fast you scroll.
+  const [dark, setDark] = useState(false);
   useEffect(() => {
-    // Start from the right shade when the page opens mid-scroll (back navigation, reload).
-    paintDark(darkScroll.get());
-    darkSpring.jump(darkScroll.get());
-    return () => {
-      document.documentElement.style.removeProperty("--studio-dark-amount");
-      delete document.documentElement.dataset.studioInk;
-    };
-  }, [darkScroll, darkSpring, paintDark]);
+    const section = caseSection.current;
+    if (!section) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      setDark(entry.isIntersecting || entry.boundingClientRect.top < 0);
+    }, { rootMargin: "0px 0px -50% 0px" });
+    observer.observe(section);
+    return () => observer.disconnect();
+  }, []);
 
-  return <main id="main" className="studio-home">
+  return <main id="main" className="studio-home" data-dark={dark}>
     <section className="studio-hero" ref={heroRef}>
       <h1>{content.headline}</h1>
       <motion.div className="studio-intro-scroll" style={reduced ? undefined : { y: introY }}>
@@ -210,6 +187,7 @@ export function StudioHome({ content, stories, programs, serviceCount }: { conte
     <section className="studio-section studio-programs">
       <SectionHead title="Services" description={content.programsTitle} href="/services" action={`All ${serviceCount} services`} />
       <StudioProgramList programs={programs} />
+      <Link href="/services" className="studio-programs-more">All {serviceCount} services <Arrow /></Link>
     </section>
     <div ref={caseSection}>
       <StudioCaseShelf projects={content.projects} description={content.projectsTitle} />

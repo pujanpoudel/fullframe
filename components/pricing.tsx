@@ -1,84 +1,94 @@
 "use client";
 
-import Link from "next/link";
-import { useState, type CSSProperties } from "react";
-import type { Tier, Billing, Currency } from "@/content/packages";
-import { site } from "@/content/site";
-import { track } from "@/lib/analytics";
-import { whatsappLink } from "@/lib/whatsapp";
-import { Arrow } from "./ui";
-import { WeddingQuote } from "./wedding-quote";
+import { useEffect, useState } from "react";
+import { AnimatePresence, LayoutGroup, motion } from "framer-motion";
+import { events, production, retainer, weddingQuote } from "@/content/quotes";
+import { QuoteBuilder } from "./quote-builder";
+import { TvcPrompt } from "./tvc-sheet";
 
-const pricing = site.pricing;
-const billingOptions = [["monthly", pricing.monthly], ["project", pricing.project]] as const;
-const currencies = ["NPR", "USD"] as const;
+const ease = [0.19, 1, 0.22, 1] as const;
+const tabs = [
+  { id: "retainer", name: "Retainer" },
+  { id: "project", name: "Project" },
+] as const;
+// The cheapest single event at the cheapest coverage.
+// The lowest wedding quote: the events every booking must include, at the cheapest coverage.
+const requiredEvents = weddingQuote.options.reduce((sum, item) => sum + (item.kind === "toggle" && item.required ? item.price : 0), 0);
+const cheapestWedding = Math.round(requiredEvents * Math.min(...weddingQuote.choices[0].options.map(item => item.factor ?? 1)) / 500) * 500;
+const projectTypes = [
+  { id: "production", name: "Brand shoot", from: production.bases[0].price },
+  { id: "events", name: "Events", from: events.bases[0].price },
+  { id: "weddings", name: "Weddings", from: cheapestWedding },
+] as const;
 
-export function Pricing({ whatsapp, packages }: { whatsapp: string; packages: Tier[] }) {
-  const [currency, setCurrency] = useState<Currency>("NPR");
-  const [billing, setBilling] = useState<Billing>("monthly");
-  const engagement = billing === "monthly" ? pricing.monthly : pricing.project;
+type Tab = (typeof tabs)[number]["id"];
+type ProjectType = (typeof projectTypes)[number]["id"];
 
-  if (!packages.length) return <p className="pricing-empty">{whatsapp ? "Message us below for a quote." : "No packages are listed right now."}</p>;
+function Segmented<T extends string>({ name, label, items, value, onChange, size = "large" }: {
+  name: string; label: string; value: T; onChange: (value: T) => void; size?: "large" | "small";
+  items: readonly { id: T; name: string; note?: string }[];
+}) {
+  return <LayoutGroup id={name}>
+    <div className={`pricing-tabs pricing-tabs-${size}`} role="radiogroup" aria-label={label}>
+      {items.map(item => {
+        const active = item.id === value;
+        return <label key={item.id} data-active={active || undefined}>
+          <input className="sr-only" type="radio" name={name} value={item.id} checked={active} onChange={() => onChange(item.id)} />
+          {active && <motion.span className="pricing-tabs-indicator" layoutId="indicator" transition={{ duration: 0.6, ease }} />}
+          <span className="pricing-tabs-name">{item.name}{item.note && <em> {item.note}</em>}</span>
+        </label>;
+      })}
+    </div>
+  </LayoutGroup>;
+}
+
+export function Pricing({ whatsapp, reel, poster }: { whatsapp: string; reel: string; poster: string }) {
+  const [tab, setTab] = useState<Tab>("retainer");
+  const [type, setType] = useState<ProjectType>("production");
+
+  // Deep links: /packages#retainer, #project, #production, #events, #weddings.
+  useEffect(() => {
+    const read = () => {
+      const hash = window.location.hash.slice(1);
+      if (hash === "retainer" || hash === "project") setTab(hash);
+      if (projectTypes.some(item => item.id === hash)) { setTab("project"); setType(hash as ProjectType); }
+    };
+    read();
+    window.addEventListener("hashchange", read);
+    return () => window.removeEventListener("hashchange", read);
+  }, []);
+  const go = (next: Tab, nextType = type) => {
+    setTab(next); setType(nextType);
+    history.replaceState(null, "", `#${next === "project" ? nextType : next}`);
+  };
+
+  const view = tab === "retainer" ? "retainer" : type;
+  const motionProps = {
+    initial: { opacity: 0, y: 16 }, animate: { opacity: 1, y: 0 }, exit: { opacity: 0, y: -8 },
+    transition: { duration: 0.5, ease },
+  };
 
   return <>
-    <div className="pricing-controls">
-      <fieldset className="pricing-switch">
-        <legend className="sr-only">{pricing.billing}</legend>
-        <div className="pricing-switch-options">
-          {billingOptions.map(([value, label]) => <label key={value}>
-            <input className="sr-only" type="radio" name="package-billing" value={value}
-              checked={billing === value} onChange={() => setBilling(value)} />
-            <span>{label}</span>
-          </label>)}
-        </div>
-      </fieldset>
-      <fieldset className="pricing-switch">
-        <legend className="sr-only">{pricing.currency}</legend>
-        <div className="pricing-switch-options">
-          {currencies.map(item => <label key={item}>
-            <input className="sr-only" type="radio" name="package-currency" value={item}
-              checked={currency === item} onChange={() => setCurrency(item)} />
-            <span>{item}</span>
-          </label>)}
-        </div>
-      </fieldset>
-    </div>
-    <section className="pricing-grid" aria-label="Compare packages">
-      {packages.map((tier) => {
-        const scope = tier[billing];
-        const price = scope.prices && `${currency} ${scope.prices[currency].toLocaleString("en-US")}`;
-        const cadence = billing === "monthly" ? "per month" : "per project";
-        const enquiryHref = `/contact?${new URLSearchParams({ package: tier.id, billing, currency })}#contact`;
-        const selectPackage = () => track("package_selected", { package: tier.id, billing, currency });
-        const message = [
-          "Hi Fullframe Studio! I’d like to discuss a project.",
-          `Tier: ${tier.name}`,
-          `Engagement: ${engagement}`,
-          price && `Indicative price: ${pricing.from} ${price}`,
-          `Scope: ${scope.includes.join(", ")}`,
-        ].filter(Boolean).join("\n");
-        return <article className="pricing-card" data-featured={tier.featured || undefined} key={tier.id} id={`package-${tier.id}`}>
-          <header className="pricing-card-header">
-            <h2>{tier.name}</h2>
-            {tier.featured && <span>Recommended</span>}
-          </header>
-          {price ? <p className="pricing-card-price" key={`${billing}-${currency}`}><span>{pricing.from}</span> <strong>{price}</strong> <span>{cadence}</span></p>
-            : <p className="pricing-card-price"><strong>{pricing.custom}</strong></p>}
-          <p className="pricing-card-audience" key={`audience-${billing}`}>{scope.audience}</p>
-          {scope.includes.length > 0 && <ul aria-label={`Included in ${tier.name}`} key={`includes-${billing}`}>
-            {scope.includes.map((item, index) => <li key={index} style={{ "--i": index } as CSSProperties}>{item}</li>)}
-          </ul>}
-          <div className="pricing-card-actions">
-            {whatsapp ? <>
-              <a className="studio-pill" href={whatsappLink(whatsapp, message)} onClick={selectPackage}
-                aria-label={`Message on WhatsApp about ${tier.name}`}>WhatsApp <Arrow diagonal /></a>
-              <a className="pricing-call" href={`tel:+${whatsapp}`} onClick={selectPackage}
-                aria-label={`Call about ${tier.name}`}>Call us</a>
-            </> : <Link className="studio-pill" href={enquiryHref} aria-label={`Enquire about ${tier.name}`}>Enquire <Arrow /></Link>}
-          </div>
-        </article>;
-      })}
-    </section>
-    {billing === "project" && <WeddingQuote currency={currency} whatsapp={whatsapp} />}
+    <header className="pricing-head">
+      <h1>Start a project.</h1>
+      <Segmented name="pricing-tab" label="Engagement type" items={tabs} value={tab} onChange={next => go(next)} />
+      <TvcPrompt whatsapp={whatsapp} reel={reel} poster={poster} />
+    </header>
+    <AnimatePresence initial={false}>
+      {tab === "project" && <motion.div key="types" className="pricing-types"
+        initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} exit={{ opacity: 0, height: 0 }}
+        transition={{ duration: 0.5, ease }}>
+        <Segmented name="pricing-type" label="Project type" size="small" value={type} onChange={next => go("project", next)}
+          items={projectTypes.map(item => ({ id: item.id, name: item.name, note: `from ${item.from / 1000}k` }))} />
+      </motion.div>}
+    </AnimatePresence>
+    <AnimatePresence mode="wait" initial={false}>
+      <motion.div key={view} {...motionProps}>
+        {view === "retainer" && <QuoteBuilder builder={retainer} whatsapp={whatsapp} />}
+        {view === "production" && <QuoteBuilder builder={production} whatsapp={whatsapp} />}
+        {view === "events" && <QuoteBuilder builder={events} whatsapp={whatsapp} />}
+        {view === "weddings" && <QuoteBuilder builder={weddingQuote} whatsapp={whatsapp} />}
+      </motion.div>
+    </AnimatePresence>
   </>;
 }
